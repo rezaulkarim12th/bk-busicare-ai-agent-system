@@ -392,7 +392,14 @@ if (hasUrl !== hasKey) {
     return leads.map(l => '<tr><td data-label="Name"><b>' + safe(l.name) + '</b><br><small>' + safe(l.company) + ' · ' + safe(l.phone) + ' · ' + safe(l.email) + '</small></td><td data-label="Service">' + safe(l.service) + '</td><td data-label="Status">' + (activeRole==='viewer'?safe(l.status):'<select data-lead-status="' + safe(l.id) + '">' + ['New','Contacted','Proposal','Won','Lost'].map(s => '<option' + (l.status===s?' selected':'') + '>' + s + '</option>').join('') + '</select>') + '</td><td data-label="Value">BDT ' + Number(l.value || 0).toLocaleString('en-BD') + '</td><td data-label="Actions">' + (activeRole==='viewer'?'':button('Edit','edit-lead',' data-id="' + safe(l.id) + '"')) + ((activeRole==='owner'||activeRole==='admin')?button('Delete','delete-lead',' data-id="' + safe(l.id) + '"'):'') + '</td></tr>').join('') || '<tr><td colspan="5">No leads yet.</td></tr>';
   }
   function contentRows() {
-    return contentItems.map(c => '<tr><td data-label="Title"><b>' + safe(c.title) + '</b><br><small>' + safe(c.body) + '</small></td><td data-label="Platform">' + safe(c.platform) + '</td><td data-label="Schedule">' + safe(c.scheduled_at || 'Not scheduled') + '</td><td data-label="Status">' + (activeRole==='viewer'?safe(c.status):'<select data-content-status="' + safe(c.id) + '">' + ['Draft','Needs approval','Approved','Scheduled','Published','Failed'].map(s => '<option' + (c.status===s?' selected':'') + '>' + s + '</option>').join('') + '</select>') + '</td><td data-label="Actions">' + (activeRole==='viewer'?'':button('Edit','edit-content',' data-id="' + safe(c.id) + '"')) + ((activeRole==='owner'||activeRole==='admin')?button('Delete','delete-content',' data-id="' + safe(c.id) + '"'):'') + '</td></tr>').join('') || '<tr><td colspan="5">No content items yet.</td></tr>';
+    const editableStatuses = ['Draft','Needs approval','Approved'];
+    return contentItems.map(c => {
+      const canEditStatus = activeRole !== 'viewer' && editableStatuses.includes(c.status);
+      const statusCell = activeRole === 'viewer' || !canEditStatus
+        ? safe(c.status) + (!editableStatuses.includes(c.status) ? '<br><small>Execution status is read-only until a verified publishing integration is enabled.</small>' : '')
+        : '<select data-content-status="' + safe(c.id) + '">' + editableStatuses.map(status => '<option' + (c.status===status?' selected':'') + '>' + status + '</option>').join('') + '</select>';
+      return '<tr><td data-label="Title"><b>' + safe(c.title) + '</b><br><small>' + safe(c.body) + '</small></td><td data-label="Platform">' + safe(c.platform) + '</td><td data-label="Schedule">' + safe(c.scheduled_at || 'Not scheduled') + '</td><td data-label="Status">' + statusCell + '</td><td data-label="Actions">' + (activeRole==='viewer'?'':button('Edit','edit-content',' data-id="' + safe(c.id) + '"')) + ((activeRole==='owner'||activeRole==='admin')?button('Delete','delete-content',' data-id="' + safe(c.id) + '"'):'') + '</td></tr>';
+    }).join('') || '<tr><td colspan="5">No content items yet.</td></tr>';
   }
   function portalView() {
     const w = workspaces.find(x => x.id === activeId);
@@ -559,8 +566,18 @@ if (hasUrl !== hasKey) {
       const item = contentItems.find(x=>x.id===b.dataset.id);
       if (!item) return;
       const title = prompt('Content title',item.title);
-      if (title===null) return;
-      const r = await supabase.from('content_items').update({title:title.trim(),platform:prompt('Platform',item.platform)||item.platform,body:prompt('Content',item.body)||''}).eq('id',item.id).eq('workspace_id',activeId);
+      if (title === null) return;
+      const platform = prompt('Platform',item.platform);
+      if (platform === null) return;
+      const body = prompt('Content',item.body || '');
+      if (body === null) return;
+      const cleanTitle = title.trim();
+      const cleanPlatform = platform.trim();
+      if (!cleanTitle || cleanTitle.length > 200 || !['Facebook','Instagram','TikTok','LinkedIn','YouTube'].includes(cleanPlatform) || body.length > 10000) {
+        note('Enter a title (max 200 characters), a supported platform, and content no longer than 10,000 characters.',true);
+        return;
+      }
+      const r = await supabase.from('content_items').update({title:cleanTitle,platform:cleanPlatform,body}).eq('id',item.id).eq('workspace_id',activeId);
       if (r.error) note(r.error.message,true); else await refresh();
     });
   }
