@@ -52,3 +52,27 @@ test('AI Content Studio saves and restores unfinished form drafts per workspace'
   assert.ok(source.includes('bkbusicare-ai-form-v1:'));
   assert.ok(source.includes('sessionStorage.removeItem(draftKey)'));
 });
+
+
+test('Content Planner cannot manually mark drafts as scheduled, published, or failed', async () => {
+  const source = await readFile(new URL('../src/auth-portal.js', import.meta.url), 'utf8');
+  const start = source.indexOf('  function contentRows() {');
+  const end = source.indexOf('\n  function portalView()', start);
+  assert.ok(start >= 0 && end > start);
+  const rows = source.slice(start, end);
+  assert.match(rows, /\['Draft','Needs approval','Approved'\]/);
+  assert.doesNotMatch(rows, /editableStatuses\.map\([^)]*['"]Published['"]/);
+  assert.match(rows, /Execution status is read-only until a verified publishing integration is enabled/);
+});
+
+test('Content Planner edit preserves existing values when any prompt is cancelled and validates updates', async () => {
+  const source = await readFile(new URL('../src/auth-portal.js', import.meta.url), 'utf8');
+  const start = source.indexOf("root.querySelectorAll('[data-action=\"edit-content\"]')");
+  const end = source.indexOf('\n    });', start) + 8;
+  assert.ok(start >= 0 && end > start);
+  const edit = source.slice(start, end);
+  assert.match(edit, /if \(platform === null\) return/);
+  assert.match(edit, /if \(body === null\) return/);
+  assert.match(edit, /\['Facebook','Instagram','TikTok','LinkedIn','YouTube'\]/);
+  assert.match(edit, /body\.length > 10000/);
+});
