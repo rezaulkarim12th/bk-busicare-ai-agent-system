@@ -482,12 +482,12 @@ if (hasUrl !== hasKey) {
         '',
         'CALL TO ACTION: Learn more and contact the team for verified details.',
         '',
-        'HASHTAGS: #' + topic.replace(/[^a-z0-9]+/gi, '').slice(0, 24) + ' #BusinessGrowth #DigitalMarketing #BK BusiCare',
+        'HASHTAGS: #' + topic.replace(/[^a-z0-9]+/gi, '').slice(0, 24) + ' #BusinessGrowth #DigitalMarketing #BKBusiCare',
         '',
         'ALTERNATE HEADLINE: A simple starting point for ' + topic + '.',
         '',
         'NOTICE: This is a fixed local template sample. It does not use an AI model, external API, or paid credits. Review and replace generic wording and verify all claims before use.'
-      ].join('\\n');
+      ].join('\n');
       aiDraft = { text, title: '[DEMO SAMPLE] ' + topic.slice(0,180), platform, source: 'demo' };
       persistAiFormDraft(aiForm);
       const output = root.querySelector('#ai-draft-output');
