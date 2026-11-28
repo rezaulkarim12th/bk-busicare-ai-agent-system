@@ -17,3 +17,9 @@ test('AI provider errors give a useful quota/rate-limit fallback message', async
   assert.match(source, /AI provider quota or rate limit reached\. Use the free demo sample instead\./);
   assert.match(source, /AI provider request failed\. Use the free demo sample instead\./);
 });
+
+test('demo sample uses real line breaks and a valid compact brand hashtag', async () => {
+  const source = await readFile(new URL('../src/auth-portal.js', import.meta.url), 'utf8');
+  assert.ok(source.includes("].join('\\n');"));
+  assert.ok(source.includes("#BusinessGrowth #DigitalMarketing #BKBusiCare"));
+});
