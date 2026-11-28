@@ -86,3 +86,18 @@ test('AI endpoint reports exhausted provider quota without exposing upstream det
   assert.match(source, /AI provider rate limit reached/);
   assert.doesNotMatch(source, /return json\(\{ error: providerError\.message/);
 });
+
+
+test('Content Planner inserts each post independently and confirms the saved row before refreshing', async () => {
+  const source = await readFile(new URL('../src/auth-portal.js', import.meta.url), 'utf8');
+  const start = source.indexOf("const cf = root.querySelector('#content-form');");
+  const end = source.indexOf("\n    root.querySelectorAll('[data-lead-status]')", start);
+  assert.ok(start >= 0 && end > start);
+  const handler = source.slice(start, end);
+  assert.match(handler, /if \(cf\.dataset\.saving === 'true'\) return/);
+  assert.match(handler, /\.insert\(payload\)\.select\('id,title,platform,body,scheduled_at,status,created_at,updated_at'\)\.single\(\)/);
+  assert.match(handler, /contentItems = \[inserted\.data, \.\.\.contentItems\.filter/);
+  assert.match(handler, /Post saved\. Previous posts have been kept\./);
+  assert.match(handler, /Your form data has been kept/);
+  assert.doesNotMatch(handler, /contentItems\s*=\s*\[inserted\.data\]/);
+});
