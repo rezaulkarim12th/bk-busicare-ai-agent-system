@@ -76,3 +76,13 @@ test('Content Planner edit preserves existing values when any prompt is cancelle
   assert.match(edit, /\['Facebook','Instagram','TikTok','LinkedIn','YouTube'\]/);
   assert.match(edit, /body\.length > 10000/);
 });
+
+
+test('AI endpoint reports exhausted provider quota without exposing upstream details', async () => {
+  const source = await readFile(new URL('../supabase/functions/ai-content/index.ts', import.meta.url), 'utf8');
+  assert.match(source, /providerCode === "credit_balance_exhausted"/);
+  assert.match(source, /providerType === "insufficient_quota"/);
+  assert.match(source, /AI provider quota is exhausted/);
+  assert.match(source, /AI provider rate limit reached/);
+  assert.doesNotMatch(source, /return json\(\{ error: providerError\.message/);
+});
