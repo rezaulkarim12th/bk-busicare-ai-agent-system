@@ -9,3 +9,10 @@ verify_jwt = true
 [functions.ai-content]
 # AI generation is user-authenticated and additionally validates the JWT in the handler.
 verify_jwt = true
+
+# Use dedicated local CI ports to avoid collisions with runner-reserved services.
+[inbucket]
+enabled = true
+port = 55324
+smtp_port = 55325
+pop3_port = 55326
