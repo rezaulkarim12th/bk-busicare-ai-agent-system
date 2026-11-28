@@ -533,12 +533,37 @@ if (hasUrl !== hasKey) {
     const cf = root.querySelector('#content-form');
     if (cf) cf.onsubmit = async e => {
       e.preventDefault();
+      if (cf.dataset.saving === 'true') return;
+      const submit = cf.querySelector('button[type="submit"],button:not([type])');
       const f = new FormData(cf);
-      const payload = {workspace_id:activeId,title:String(f.get('title')).trim(),platform:String(f.get('platform')).trim(),body:String(f.get('body')||'').trim(),scheduled_at:f.get('scheduled_at')?new Date(f.get('scheduled_at')).toISOString():null,created_by:session.user.id,status:'Draft'};
-      if (!payload.title || !payload.platform) return note('Enter a title and platform.',true);
-      const r = await supabase.from('content_items').insert(payload);
-      if (r.error) return note(r.error.message,true);
-      await refresh();
+      const title = String(f.get('title') || '').trim();
+      const platform = String(f.get('platform') || '').trim();
+      const body = String(f.get('body') || '');
+      const scheduledValue = String(f.get('scheduled_at') || '').trim();
+      if (!title || title.length > 200 || !['Facebook','Instagram','TikTok','LinkedIn','YouTube'].includes(platform) || body.length > 10000) {
+        return note('Enter a title (max 200 characters), a supported platform, and content no longer than 10,000 characters.',true);
+      }
+      const scheduledAt = scheduledValue ? new Date(scheduledValue) : null;
+      if (scheduledAt && Number.isNaN(scheduledAt.getTime())) return note('Enter a valid schedule date and time.',true);
+      const payload = {workspace_id:activeId,title,platform,body,scheduled_at:scheduledAt ? scheduledAt.toISOString() : null,created_by:session.user.id,status:'Draft'};
+      cf.dataset.saving = 'true';
+      if (submit) { submit.disabled = true; submit.textContent = 'Saving…'; }
+      note('Saving content…');
+      try {
+        const inserted = await supabase.from('content_items').insert(payload).select('id,title,platform,body,scheduled_at,status,created_at,updated_at').single();
+        if (inserted.error) throw inserted.error;
+        if (!inserted.data?.id) throw new Error('The post was not confirmed as saved. Your form data has been kept; please try again.');
+        // Keep the newly saved row visible immediately; a failed refresh must not hide it.
+        contentItems = [inserted.data, ...contentItems.filter(item => item.id !== inserted.data.id)];
+        portalView();
+        note('Post saved. Previous posts have been kept.');
+        await refresh();
+      } catch (err) {
+        note(err?.message || 'Could not save this post. Your form data has been kept.',true);
+        if (submit) { submit.disabled = false; submit.textContent = 'Add Content'; }
+      } finally {
+        cf.dataset.saving = 'false';
+      }
     };
     root.querySelectorAll('[data-lead-status]').forEach(s => s.onchange = async () => {
       const r = await supabase.from('leads').update({status:s.value}).eq('id',s.dataset.leadStatus).eq('workspace_id',activeId);
