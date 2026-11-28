@@ -117,7 +117,16 @@ Deno.serve(async (req: Request) => {
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
+      const providerError = result && typeof result.error === "object" && result.error !== null
+        ? result.error as Record<string, unknown>
+        : {};
+      const providerCode = typeof providerError.code === "string" ? providerError.code : "";
+      const providerType = typeof providerError.type === "string" ? providerError.type : "";
       console.error("OpenAI request failed", { status: response.status, requestId: response.headers.get("x-request-id") });
+      if (response.status === 429 && (providerCode === "credit_balance_exhausted" || providerType === "insufficient_quota" || providerCode === "insufficient_quota")) {
+        return json({ error: "AI provider quota is exhausted. The project owner must review the server-side provider usage and billing settings." }, 503, origin);
+      }
+      if (response.status === 429) return json({ error: "AI provider rate limit reached. Try again later." }, 429, origin);
       return json({ error: "AI provider request failed" }, 502, origin);
     }
     const output = Array.isArray(result.output) ? result.output : [];
