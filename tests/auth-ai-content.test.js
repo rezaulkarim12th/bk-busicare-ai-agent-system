@@ -119,3 +119,21 @@ test('Content Planner copies a saved post body without modifying saved records',
   assert.match(handler, /Saved posts remain unchanged/);
   assert.doesNotMatch(handler, /supabase\.from\('content_items'\)\.(update|delete)/);
 });
+
+
+test('AI Content Studio confirms saved drafts, prevents duplicate saves, and preserves failed drafts', async () => {
+  const source = await readFile(new URL('../src/auth-portal.js', import.meta.url), 'utf8');
+  const start = source.indexOf("const saveAi = root.querySelector('[data-action=\"save-ai-draft\"]');");
+  const end = source.indexOf("\n    const inviteForm", start);
+  assert.ok(start >= 0 && end > start);
+  const handler = source.slice(start, end);
+  assert.match(handler, /saveAi\.dataset\.saving === 'true'/);
+  assert.match(handler, /saveAi\.dataset\.saving = 'true'/);
+  assert.match(handler, /\.insert\(payload\)\s*\.select\('id,title,platform,body,scheduled_at,status,created_at,updated_at'\)\.single\(\)/);
+  assert.match(handler, /if \(!inserted\.data\?\.id\)/);
+  assert.match(handler, /contentItems = \[inserted\.data, \.\.\.contentItems\.filter/);
+  assert.match(handler, /AI draft has been kept/);
+  assert.match(handler, /Could not save the AI draft/);
+  assert.match(handler, /saveAi\.disabled = false/);
+  assert.match(handler, /page = 'Content Planner'/);
+});
