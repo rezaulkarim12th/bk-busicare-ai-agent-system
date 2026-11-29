@@ -313,6 +313,40 @@ if (hasUrl !== hasKey) {
       note('The AI form draft could not be temporarily saved in this browser.', true);
     }
   }
+
+  // Preserve unfinished Content Planner posts while navigating between workspace pages.
+  function contentFormDraftKey() {
+    return session?.user?.id && activeId ? 'bkbusicare-content-form-v1:' + session.user.id + ':' + activeId : '';
+  }
+  function persistContentFormDraft(form) {
+    const key = contentFormDraftKey();
+    if (!key || !form) return;
+    try {
+      const values = Object.fromEntries(new FormData(form).entries());
+      sessionStorage.setItem(key, JSON.stringify({ values }));
+    } catch {
+      note('The Content Planner draft could not be temporarily saved. Keep a copy in Notes.', true);
+    }
+  }
+  function restoreContentFormDraft(form) {
+    const key = contentFormDraftKey();
+    if (!key || !form) return;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(key) || 'null');
+      if (!saved || typeof saved !== 'object' || !saved.values) return;
+      for (const [name, value] of Object.entries(saved.values)) {
+        const control = form.elements.namedItem(name);
+        if (control && typeof value === 'string') control.value = value;
+      }
+      note('Unfinished Content Planner draft restored on this device.');
+    } catch {
+      note('The saved temporary Content Planner draft could not be restored. Check Notes for your backup.', true);
+    }
+  }
+  function clearContentFormDraft() {
+    const key = contentFormDraftKey();
+    if (key) { try { sessionStorage.removeItem(key); } catch { /* storage may be unavailable */ } }
+  }
   function restoreAiFormDraft(form) {
     const key = aiFormDraftKey();
     if (!key || !form) return;
@@ -422,10 +456,17 @@ if (hasUrl !== hasKey) {
     root.querySelector('#logout').onclick = logout;
     root.querySelector('#workspace-select').onchange = async e => {
       persistAiFormDraft(root.querySelector('#ai-content-form'));
+      persistContentFormDraft(root.querySelector('#content-form'));
       activeId=e.target.value;
       aiDraft = null;
       await refresh();
     };
+    const currentContentForm = root.querySelector('#content-form');
+    if (currentContentForm) {
+      restoreContentFormDraft(currentContentForm);
+      currentContentForm.addEventListener('input', () => persistContentFormDraft(currentContentForm));
+      currentContentForm.addEventListener('change', () => persistContentFormDraft(currentContentForm));
+    }
     const currentAiForm = root.querySelector('#ai-content-form');
     if (currentAiForm) {
       restoreAiFormDraft(currentAiForm);
@@ -434,6 +475,7 @@ if (hasUrl !== hasKey) {
     }
     root.querySelectorAll('[data-page]').forEach(b => b.onclick = () => {
       persistAiFormDraft(root.querySelector('#ai-content-form'));
+      persistContentFormDraft(root.querySelector('#content-form'));
       page=b.dataset.page;
       portalView();
       bindDataActions();
@@ -567,6 +609,7 @@ if (hasUrl !== hasKey) {
         if (!inserted.data?.id) throw new Error('The post was not confirmed as saved. Your form data has been kept; please try again.');
         // Keep the newly saved row visible immediately; a failed refresh must not hide it.
         contentItems = [inserted.data, ...contentItems.filter(item => item.id !== inserted.data.id)];
+        clearContentFormDraft();
         portalView();
         note('Post saved. Previous posts have been kept.');
         await refresh();
