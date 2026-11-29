@@ -398,7 +398,7 @@ if (hasUrl !== hasKey) {
       const statusCell = activeRole === 'viewer' || !canEditStatus
         ? safe(c.status) + (!editableStatuses.includes(c.status) ? '<br><small>Execution status is read-only until a verified publishing integration is enabled.</small>' : '')
         : '<select data-content-status="' + safe(c.id) + '">' + editableStatuses.map(status => '<option' + (c.status===status?' selected':'') + '>' + status + '</option>').join('') + '</select>';
-      return '<tr><td data-label="Title"><b>' + safe(c.title) + '</b><br><small>' + safe(c.body) + '</small></td><td data-label="Platform">' + safe(c.platform) + '</td><td data-label="Schedule">' + safe(c.scheduled_at || 'Not scheduled') + '</td><td data-label="Status">' + statusCell + '</td><td data-label="Actions">' + (activeRole==='viewer'?'':button('Edit','edit-content',' data-id="' + safe(c.id) + '"')) + ((activeRole==='owner'||activeRole==='admin')?button('Delete','delete-content',' data-id="' + safe(c.id) + '"'):'') + '</td></tr>';
+      return '<tr><td data-label="Title"><b>' + safe(c.title) + '</b><br><small>' + safe(c.body) + '</small></td><td data-label="Platform">' + safe(c.platform) + '</td><td data-label="Schedule">' + safe(c.scheduled_at || 'Not scheduled') + '</td><td data-label="Status">' + statusCell + '</td><td data-label="Actions">' + (activeRole==='viewer'?'':button('Copy','copy-content',' data-id="' + safe(c.id) + '"') + button('Edit','edit-content',' data-id="' + safe(c.id) + '"')) + ((activeRole==='owner'||activeRole==='admin')?button('Delete','delete-content',' data-id="' + safe(c.id) + '"'):'') + '</td></tr>';
     }).join('') || '<tr><td colspan="5">No content items yet.</td></tr>';
   }
   function portalView() {
@@ -586,6 +586,34 @@ if (hasUrl !== hasKey) {
       if (name===null) return;
       const r = await supabase.from('leads').update({name:name.trim(),company:prompt('Company',item.company)||'',service:prompt('Service',item.service)||'',phone:prompt('Phone',item.phone)||'',email:prompt('Email',item.email)||'',notes:prompt('Notes',item.notes)||''}).eq('id',item.id).eq('workspace_id',activeId);
       if (r.error) note(r.error.message,true); else await refresh();
+    });
+    root.querySelectorAll('[data-action="copy-content"]').forEach(b => b.onclick = async () => {
+      const item = contentItems.find(x => x.id === b.dataset.id);
+      if (!item) return;
+      const text = String(item.body || '');
+      if (!text.trim()) { note('This post has no text to copy.', true); return; }
+      b.disabled = true;
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const field = document.createElement('textarea');
+          field.value = text;
+          field.setAttribute('readonly', '');
+          field.style.position = 'fixed';
+          field.style.opacity = '0';
+          document.body.appendChild(field);
+          field.select();
+          const copied = document.execCommand('copy');
+          field.remove();
+          if (!copied) throw new Error('Clipboard access is unavailable. Select and copy the post text manually.');
+        }
+        note('Post copied. Saved posts remain unchanged.');
+      } catch (err) {
+        note(err?.message || 'Could not copy this post. Saved posts remain unchanged.', true);
+      } finally {
+        b.disabled = false;
+      }
     });
     root.querySelectorAll('[data-action="edit-content"]').forEach(b => b.onclick = async () => {
       const item = contentItems.find(x=>x.id===b.dataset.id);
