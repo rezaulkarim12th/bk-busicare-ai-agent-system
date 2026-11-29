@@ -499,16 +499,28 @@ if (hasUrl !== hasKey) {
     };
     const saveAi = root.querySelector('[data-action="save-ai-draft"]');
     if (saveAi) saveAi.onclick = async () => {
-      if (!aiDraft || activeRole === 'viewer') return;
+      if (!aiDraft || activeRole === 'viewer' || saveAi.dataset.saving === 'true') return;
+      saveAi.dataset.saving = 'true';
       saveAi.disabled = true;
       const payload = { workspace_id: activeId, title: aiDraft.title, platform: aiDraft.platform, body: aiDraft.text, created_by: session.user.id, status: 'Draft' };
-      const result = await supabase.from('content_items').insert(payload);
-      if (result.error) { saveAi.disabled = false; note(result.error.message, true); return; }
-      aiDraft = null;
-      const draftKey = aiFormDraftKey();
-      if (draftKey) { try { sessionStorage.removeItem(draftKey); } catch { /* storage may be unavailable */ } }
-      note('AI draft saved to Content Planner.');
-      await refresh();
+      try {
+        const inserted = await supabase.from('content_items').insert(payload)
+          .select('id,title,platform,body,scheduled_at,status,created_at,updated_at').single();
+        if (inserted.error) throw inserted.error;
+        if (!inserted.data?.id) throw new Error('The AI draft was not confirmed as saved. Your draft has been kept; please try again.');
+        contentItems = [inserted.data, ...contentItems.filter(item => item.id !== inserted.data.id)];
+        aiDraft = null;
+        const draftKey = aiFormDraftKey();
+        if (draftKey) { try { sessionStorage.removeItem(draftKey); } catch { /* storage may be unavailable */ } }
+        page = 'Content Planner';
+        portalView();
+        note('AI draft saved. Previous posts have been kept.');
+      } catch (err) {
+        note(err?.message || 'Could not save the AI draft. Your draft has been kept.', true);
+        saveAi.disabled = false;
+      } finally {
+        saveAi.dataset.saving = 'false';
+      }
     };
     const inviteForm = root.querySelector('#invite-form');
     if (inviteForm) inviteForm.onsubmit = async e => {
