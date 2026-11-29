@@ -83,7 +83,7 @@ test('AI endpoint reports exhausted provider quota without exposing upstream det
   assert.match(source, /providerCode === "credit_balance_exhausted"/);
   assert.match(source, /providerType === "insufficient_quota"/);
   assert.match(source, /OpenAI API credit or usage quota is exhausted/);
-  assert.match(source, /AI provider rate limit reached/);
+  assert.match(source, /temporarily rate-limiting requests/);
   assert.doesNotMatch(source, /return json\(\{ error: providerError\.message/);
 });
 
