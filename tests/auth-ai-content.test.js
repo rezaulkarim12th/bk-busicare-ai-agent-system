@@ -82,7 +82,7 @@ test('AI endpoint reports exhausted provider quota without exposing upstream det
   const source = await readFile(new URL('../supabase/functions/ai-content/index.ts', import.meta.url), 'utf8');
   assert.match(source, /providerCode === "credit_balance_exhausted"/);
   assert.match(source, /providerType === "insufficient_quota"/);
-  assert.match(source, /AI provider quota is exhausted/);
+  assert.match(source, /OpenAI API credit or usage quota is exhausted/);
   assert.match(source, /AI provider rate limit reached/);
   assert.doesNotMatch(source, /return json\(\{ error: providerError\.message/);
 });
