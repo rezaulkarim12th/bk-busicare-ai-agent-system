@@ -150,3 +150,27 @@ test('Content Planner preserves unfinished title, platform, schedule, and body w
   assert.match(source, /clearContentFormDraft\(\)/);
   assert.match(source, /Unfinished Content Planner draft restored/);
 });
+
+test('AI generation uses unique quota reservations and releases only the failed request reservation', async () => {
+  const endpoint = await readFile(new URL('../supabase/functions/ai-content/index.ts', import.meta.url), 'utf8');
+  const migration = await readFile(new URL('../supabase/migrations/20261130010000_refund_failed_ai_content_reservations.sql', import.meta.url), 'utf8');
+  assert.match(endpoint, /reserve_ai_content_generation_v2/);
+  assert.match(endpoint, /release_ai_content_generation_reservation/);
+  assert.match(endpoint, /if \(!generationSucceeded\)/);
+  assert.match(endpoint, /target_reservation_id: reservation/);
+  assert.match(migration, /RETURNS bigint/);
+  assert.match(migration, /RETURNING id INTO reservation_id/);
+  assert.match(migration, /WHERE id=target_reservation_id AND user_id=target_actor/);
+  assert.match(migration, /GRANT EXECUTE .* TO service_role/);
+  assert.doesNotMatch(migration, /GRANT EXECUTE .* TO authenticated/);
+});
+
+test('AI Content Studio preserves structured provider error codes and explains exhausted quota', async () => {
+  const portal = await readFile(new URL('../src/auth-portal.js', import.meta.url), 'utf8');
+  const endpoint = await readFile(new URL('../supabase/functions/ai-content/index.ts', import.meta.url), 'utf8');
+  assert.match(endpoint, /code: "OPENAI_QUOTA_EXCEEDED"/);
+  assert.match(endpoint, /code: "OPENAI_RATE_LIMITED"/);
+  assert.match(portal, /providerError\.code = result\.data\.code/);
+  assert.match(portal, /OPENAI_QUOTA_EXCEEDED/);
+  assert.match(portal, /failed attempt will not use your app AI allowance/);
+});
