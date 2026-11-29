@@ -291,6 +291,29 @@ if (hasUrl !== hasKey) {
     const node = root.querySelector('[data-note]');
     if (node) { node.textContent = message; node.style.color = error ? '#a33' : '#176344'; }
   }
+
+  async function aiFunctionErrorMessage(error) {
+    const fallback = error?.message || 'AI generation failed.';
+    const response = error?.context;
+    if (response && typeof response.clone === 'function') {
+      try {
+        const payload = await response.clone().json();
+        const code = String(payload?.code || '');
+        const message = String(payload?.error || payload?.message || '');
+        if (code === 'OPENAI_QUOTA_EXCEEDED' || /quota|billing|credit balance|spend limit|usage limit/i.test(message)) {
+          return 'AI service is unavailable because the OpenAI API usage or credit limit has been reached. No draft was generated. Ask the project administrator to review the API usage limit; no payment or setting was changed by this app.';
+        }
+        if (code === 'OPENAI_RATE_LIMITED') {
+          return 'AI requests are temporarily rate-limited. Wait before trying once more.';
+        }
+        if (message) return message;
+      } catch { /* The edge response may not contain readable JSON. */ }
+    }
+    if (/non-2xx|non-2xx status code/i.test(fallback)) {
+      return 'The AI service rejected this request. Check the AI service status and provider limits; no draft was generated.';
+    }
+    return fallback;
+  }
   function button(label, action, extra) {
     return '<button type="button" data-action="' + action + '" style="padding:9px 13px;margin:3px;border:1px solid #b8cfc0;border-radius:8px;background:white;color:#18372b;cursor:pointer"' + (extra || '') + '>' + label + '</button>';
   }
@@ -534,7 +557,7 @@ if (hasUrl !== hasKey) {
         if (save) save.disabled = false;
         note('AI draft generated. Review it and select Save Draft.');
       } catch (err) {
-        note(err.message || 'AI generation unavailable. Check the TEST provider configuration.', true);
+        note(await aiFunctionErrorMessage(err), true);
       } finally {
         if (submit) { submit.disabled = false; submit.textContent = 'Generate AI draft'; }
       }
