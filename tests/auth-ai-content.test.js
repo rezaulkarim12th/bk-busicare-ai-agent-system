@@ -101,3 +101,21 @@ test('Content Planner inserts each post independently and confirms the saved row
   assert.match(handler, /Your form data has been kept/);
   assert.doesNotMatch(handler, /contentItems\s*=\s*\[inserted\.data\]/);
 });
+
+
+test('Content Planner copies a saved post body without modifying saved records', async () => {
+  const source = await readFile(new URL('../src/auth-portal.js', import.meta.url), 'utf8');
+  const rowsStart = source.indexOf('  function contentRows() {');
+  const rowsEnd = source.indexOf('\n  function portalView()', rowsStart);
+  assert.ok(rowsStart >= 0 && rowsEnd > rowsStart);
+  const rows = source.slice(rowsStart, rowsEnd);
+  assert.match(rows, /button\('Copy','copy-content'/);
+  const start = source.indexOf("root.querySelectorAll('[data-action=\"copy-content\"]')");
+  const end = source.indexOf("root.querySelectorAll('[data-action=\"edit-content\"]')", start);
+  assert.ok(start >= 0 && end > start);
+  const handler = source.slice(start, end);
+  assert.match(handler, /navigator\.clipboard\?\.writeText/);
+  assert.match(handler, /document\.execCommand\('copy'\)/);
+  assert.match(handler, /Saved posts remain unchanged/);
+  assert.doesNotMatch(handler, /supabase\.from\('content_items'\)\.(update|delete)/);
+});
