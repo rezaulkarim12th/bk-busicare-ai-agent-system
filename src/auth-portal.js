@@ -547,7 +547,8 @@ if (hasUrl !== hasKey) {
       };
       try {
         const result = await supabase.functions.invoke('ai-content', { body: payload });
-        if (result.error || result.data?.error) throw new Error(result.data?.error || result.error?.message || 'AI generation failed');
+        if (result.error) throw result.error; // Preserve FunctionsHttpError.context so provider error details can be shown safely.
+        if (result.data?.error) throw new Error(result.data.error);
         if (typeof result.data?.text !== 'string' || !result.data.text.trim()) throw new Error('AI provider returned an empty draft');
         aiDraft = { text: result.data.text.trim(), title: payload.topic.slice(0,200), platform: payload.platform };
         persistAiFormDraft(aiForm);
