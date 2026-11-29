@@ -150,3 +150,15 @@ test('Content Planner preserves unfinished title, platform, schedule, and body w
   assert.match(source, /clearContentFormDraft\(\)/);
   assert.match(source, /Unfinished Content Planner draft restored/);
 });
+
+
+test('AI Content Studio explains provider quota errors instead of showing a generic non-2xx message', async () => {
+  const source = await readFile(new URL('../src/auth-portal.js', import.meta.url), 'utf8');
+  assert.match(source, /async function aiFunctionErrorMessage\(error\)/);
+  assert.match(source, /error\?\.context/);
+  assert.match(source, /OPENAI_QUOTA_EXCEEDED/);
+  assert.match(source, /OpenAI API usage or credit limit has been reached/);
+  assert.match(source, /OPENAI_RATE_LIMITED/);
+  assert.match(source, /Wait before trying once more/);
+  assert.match(source, /note\(await aiFunctionErrorMessage\(err\), true\)/);
+});
