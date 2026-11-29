@@ -524,7 +524,16 @@ if (hasUrl !== hasKey) {
       };
       try {
         const result = await supabase.functions.invoke('ai-content', { body: payload });
-        if (result.error || result.data?.error) throw new Error(result.data?.error || result.error?.message || 'AI generation failed');
+        if (result.error) {
+          const invokeError = new Error(result.error.message || 'AI generation failed');
+          invokeError.context = result.error.context;
+          throw invokeError;
+        }
+        if (result.data?.error) {
+          const providerError = new Error(result.data.error);
+          providerError.code = result.data.code || '';
+          throw providerError;
+        }
         if (typeof result.data?.text !== 'string' || !result.data.text.trim()) throw new Error('AI provider returned an empty draft');
         aiDraft = { text: result.data.text.trim(), title: payload.topic.slice(0,200), platform: payload.platform };
         persistAiFormDraft(aiForm);
@@ -534,7 +543,22 @@ if (hasUrl !== hasKey) {
         if (save) save.disabled = false;
         note('AI draft generated. Review it and select Save Draft.');
       } catch (err) {
-        note(err.message || 'AI generation unavailable. Check the TEST provider configuration.', true);
+        let code = String(err?.code || '');
+        let message = String(err?.message || 'AI generation failed.');
+        if (err?.context && typeof err.context.clone === 'function') {
+          try {
+            const responseBody = await err.context.clone().json();
+            code = String(responseBody?.code || code);
+            message = String(responseBody?.error || responseBody?.message || message);
+          } catch { /* Keep the safe fallback message when response JSON is unavailable. */ }
+        }
+        if (code === 'OPENAI_QUOTA_EXCEEDED' || /credit_balance_exhausted|insufficient_quota|OpenAI API credit or usage quota is exhausted|quota.*exhausted/i.test(message)) {
+          note('AI draft was not generated because the OpenAI API credit/quota is exhausted. This failed attempt will not use your app AI allowance. No payment or settings were changed.', true);
+        } else if (code === 'OPENAI_RATE_LIMITED' || /rate limit/i.test(message)) {
+          note('AI service is temporarily rate-limited. Wait before trying again. This failed attempt will not use your app AI allowance.', true);
+        } else {
+          note(message || 'AI generation is temporarily unavailable. No draft was generated.', true);
+        }
       } finally {
         if (submit) { submit.disabled = false; submit.textContent = 'Generate AI draft'; }
       }
