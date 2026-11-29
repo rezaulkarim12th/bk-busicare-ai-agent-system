@@ -116,7 +116,7 @@ Deno.serve(async (req: Request) => {
     "Do not publish, message users, spend money, or invoke tools.",
     `Platform: ${platform}`, `Topic: ${topic}`, `Audience: ${audience}`, `Objective: ${objective}`,
     `Offer or verified facts: ${offer || "Not provided"}`,
-  ].join("\\n");
+  ].join("\n");
 
   let generationSucceeded = false;
   try {
@@ -145,7 +145,7 @@ Deno.serve(async (req: Request) => {
     const output = Array.isArray(result.output) ? result.output : [];
     const text = output.flatMap((item: Record<string, unknown>) => item.type === "message" && Array.isArray(item.content) ? item.content : [])
       .filter((item: Record<string, unknown>) => item.type === "output_text" && typeof item.text === "string")
-      .map((item: Record<string, unknown>) => item.text as string).join("\\n").trim();
+      .map((item: Record<string, unknown>) => item.text as string).join("\n").trim();
     if (!text) return json({ code: "OPENAI_EMPTY_RESPONSE", error: "The AI provider returned no draft text. No draft was saved." }, 502, origin);
     generationSucceeded = true;
     return json({ text, provider: "openai", published: false }, 200, origin);
