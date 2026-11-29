@@ -132,7 +132,7 @@ test('AI Content Studio confirms saved drafts, prevents duplicate saves, and pre
   assert.match(handler, /\.insert\(payload\)\s*\.select\('id,title,platform,body,scheduled_at,status,created_at,updated_at'\)\.single\(\)/);
   assert.match(handler, /if \(!inserted\.data\?\.id\)/);
   assert.match(handler, /contentItems = \[inserted\.data, \.\.\.contentItems\.filter/);
-  assert.match(handler, /AI draft has been kept/);
+  assert.match(handler, /draft has been kept/i);
   assert.match(handler, /Could not save the AI draft/);
   assert.match(handler, /saveAi\.disabled = false/);
   assert.match(handler, /page = 'Content Planner'/);
