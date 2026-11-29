@@ -137,3 +137,16 @@ test('AI Content Studio confirms saved drafts, prevents duplicate saves, and pre
   assert.match(handler, /saveAi\.disabled = false/);
   assert.match(handler, /page = 'Content Planner'/);
 });
+
+
+test('Content Planner preserves unfinished title, platform, schedule, and body while navigating', async () => {
+  const source = await readFile(new URL('../src/auth-portal.js', import.meta.url), 'utf8');
+  assert.match(source, /bkbusicare-content-form-v1:/);
+  assert.match(source, /function persistContentFormDraft\(form\)/);
+  assert.match(source, /function restoreContentFormDraft\(form\)/);
+  assert.match(source, /currentContentForm\.addEventListener\('input'/);
+  assert.match(source, /currentContentForm\.addEventListener\('change'/);
+  assert.match(source, /persistContentFormDraft\(root\.querySelector\('#content-form'\)\)/);
+  assert.match(source, /clearContentFormDraft\(\)/);
+  assert.match(source, /Unfinished Content Planner draft restored/);
+});
