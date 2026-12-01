@@ -1014,3 +1014,15 @@ header{border-bottom:1px solid var(--line)}.eyebrow{color:#88734e}h1,h2,h3{color
 .text-btn{color:#985b50}.empty-panel{background:#fbfaf6;border-color:#dcded2}footer{border-top:1px solid var(--line);color:#85877c}
 :focus-visible{outline:3px solid #a98753;outline-offset:2px}
 @media(max-width:700px){.sidebar{background:linear-gradient(180deg,#123a2b,#174b38)!important}.sidebar .nav.active{background:#e9e2d2!important;color:#183d2d!important;border-color:#d5c7a9!important}.sidebar .nav.active span{background:#174b38!important;color:#f3eee2!important}.welcome{border-radius:14px}}
+
+
+/* AI Agent Automation menu and module overview */
+.agent-welcome{margin-bottom:18px}
+.agent-module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+.agent-module-card{scroll-margin-top:18px;background:#fff;border:1px solid #e7e1d5;border-radius:14px;padding:18px;box-shadow:0 6px 20px #172c4409;min-width:0}
+.agent-module-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.agent-module-number{font-size:11px;font-weight:800;letter-spacing:1px;color:#a47b2d;background:#fbf4e3;border:1px solid #efdfb7;border-radius:7px;padding:5px 8px}
+.agent-module-card h3{font-size:15px;margin:0 0 7px}
+.agent-module-card p{font-size:12px;line-height:1.65;color:#687587;margin:0 0 12px}
+.agent-module-card>small{display:block;color:#9a7b43;font-size:10px;font-weight:700}
+@media(max-width:600px){.agent-module-grid{grid-template-columns:1fr}.agent-module-card{padding:15px}}
