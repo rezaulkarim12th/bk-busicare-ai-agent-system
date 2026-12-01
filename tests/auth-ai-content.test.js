@@ -162,3 +162,20 @@ test('AI Content Studio explains provider quota errors instead of showing a gene
   assert.match(source, /Wait before trying once more/);
   assert.match(source, /note\(await aiFunctionErrorMessage\(err\), true\)/);
 });
+
+
+test('Content Planner deletion is owner/admin-only, confirmed, duplicate-guarded, and workspace-scoped', async () => {
+  const source = await readFile(new URL('../src/auth-portal.js', import.meta.url), 'utf8');
+  const start = source.indexOf("root.querySelectorAll('[data-action=\"delete-lead\"],[data-action=\"delete-content\"]')");
+  const end = source.indexOf("\n    root.querySelectorAll('[data-action=\"edit-lead\"]')", start);
+  assert.ok(start >= 0 && end > start);
+  const handler = source.slice(start, end);
+  assert.match(handler, /!\['owner','admin'\]\.includes\(activeRole\)/);
+  assert.match(handler, /if \(!confirm\('Permanently delete this record\?'\)\) return/);
+  assert.match(handler, /b\.dataset\.deleting === 'true'/);
+  assert.match(handler, /\.eq\('id', recordId\)/);
+  assert.match(handler, /\.eq\('workspace_id', activeId\)/);
+  assert.match(handler, /\.select\('id'\)\.single\(\)/);
+  assert.match(handler, /if \(!deleted\.data\?\.id\)/);
+  assert.match(handler, /Other workspace records have been kept/);
+});
