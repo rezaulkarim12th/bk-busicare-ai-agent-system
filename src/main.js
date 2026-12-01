@@ -71,7 +71,7 @@ const submenuItems={
   'Leads':['All Leads','Add Lead','Follow-ups','Status'],
   'Sales Pipeline':['Pipeline Overview','New','Contacted','Proposal','Won','Lost'],
   'Content Planner':['Planner Modules','Planning Brief','AI Copilot','Content Calendar'],
-  'Business Services':['Digital Marketing','Paid Ads','SEO & Organic Growth','E-commerce'],
+  'Business Services':['Digital Marketing','Paid Ads','SEO & Organic Growth','E-commerce','Business Automation & AI Solutions'],
   'AI Agent Automation':AI_AGENT_AUTOMATION_MODULES.map(module=>module.name),
   'Reports':['Sales Summary','Lead Status','Export'],
   'Settings':['Workspace','Data Backup','SaaS Capabilities']
@@ -89,7 +89,7 @@ function activateSubmenu(label){
     'All Leads':'#leads-table','Add Lead':'#add-lead','Status':'#lead-status-filter',
     'Pipeline Overview':'#pipeline-overview','New':'#pipeline-stage-new','Contacted':'#pipeline-stage-contacted','Proposal':'#pipeline-stage-proposal','Won':'#pipeline-stage-won','Lost':'#pipeline-stage-lost',
     'Planner Modules':'#planner-modules','Planning Brief':'#planner-brief-form','AI Copilot':'#planner-copilot','Content Calendar':'#content-calendar',
-    'Digital Marketing':'#business-digital-marketing','Paid Ads':'#business-paid-ads','SEO & Organic Growth':'#business-seo','E-commerce':'#business-ecommerce',
+    'Digital Marketing':'#business-digital-marketing','Paid Ads':'#business-paid-ads','SEO & Organic Growth':'#business-seo','E-commerce':'#business-ecommerce','Business Automation & AI Solutions':'#business-automation-ai',
     ...Object.fromEntries(AI_AGENT_AUTOMATION_MODULES.map(module=>[module.name,'#agent-'+module.id])),
     'Sales Summary':'#report-summary','Lead Status':'#report-status','Export':'#export',
     'Workspace':'#workspace-settings','Data Backup':'#data-backup','SaaS Capabilities':'#saas-capabilities'
@@ -131,9 +131,10 @@ function renderBusinessServices(){
     {id:'business-digital-marketing',name:'Digital Marketing',desc:'Plan and coordinate digital marketing activity across social channels and business campaigns.',items:['Social Media Management','Content Marketing','Marketing Strategy','Campaign Planning']},
     {id:'business-paid-ads',name:'Paid Ads',desc:'Prepare paid advertising plans and campaign briefs. Ad accounts and live spend are not connected.',items:['Meta Ads (Facebook & Instagram)','Google Ads (Search, Display & YouTube)','TikTok Ads','LinkedIn Ads']},
     {id:'business-seo',name:'SEO & Organic Growth',desc:'Organize search visibility work and organic growth plans.',items:['Technical SEO','On-page SEO','Off-page SEO','Local SEO','Keyword & Content Strategy']},
-    {id:'business-ecommerce',name:'E-commerce',desc:'Plan online store operations and commerce integrations.',items:['Store Management','Product Catalogue','Orders & Customer Operations','Shopify Integration']}
+    {id:'business-ecommerce',name:'E-commerce',desc:'Plan online store operations and commerce integrations.',items:['Store Management','Product Catalogue','Orders & Customer Operations','Shopify Integration']},
+    {id:'business-automation-ai',name:'Business Automation & AI Solutions',desc:'Plan AI-enabled support and business process automation with controlled approvals.',items:['AI Chatbot & Customer Support','Business Process Automation','CRM & Lead Automation','AI Workflow Integration','Business Reporting Automation']}
   ];
-  return `<div class="welcome business-services-welcome"><div><div class="eyebrow light">BK-BUSICARE ONE / BUSINESS SERVICES</div><h2>Business Growth & Commerce</h2><p>Digital marketing, advertising, search growth and e-commerce in one place.</p></div><div class="welcome-mark">BK</div></div>
+  return `<div class="welcome business-services-welcome"><div><div class="eyebrow light">BK-BUSICARE ONE / BUSINESS SERVICES</div><h2>Business Growth & Commerce</h2><p>Digital marketing, advertising, search growth, e-commerce and AI-powered business automation in one place.</p></div><div class="welcome-mark">BK</div></div>
   <div class="notice"><b>Service workspace status</b><p>These are planning and management sections. Live ad accounts, SEO data providers, Shopify sync, order processing and payment services require separate secure integrations and testing before activation.</p></div>
   <div class="business-service-grid">${sections.map((section,index)=>`<article class="business-service-card" id="${section.id}"><div class="business-service-index">0${index+1}</div><h3>${section.name}</h3><p>${section.desc}</p><ul>${section.items.map(item=>`<li>${item}</li>`).join('')}</ul><span class="pill">Planning workspace</span></article>`).join('')}</div>`;
 }
