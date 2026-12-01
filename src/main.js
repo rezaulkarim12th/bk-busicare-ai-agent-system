@@ -60,6 +60,45 @@ function save(){
     return false;
   }
 }
+// Keep unfinished planner forms recoverable across navigation and app restarts.
+const PLANNER_DRAFT_PREFIX = 'bkbusicare-planner-draft-v1';
+function plannerDraftKey(kind){
+  const workspace = String(data.workspace?.name || 'BK-BusiCare').trim().toLowerCase();
+  return PLANNER_DRAFT_PREFIX + ':' + encodeURIComponent(workspace) + ':' + kind;
+}
+function readPlannerDraft(kind){
+  try {
+    const value = JSON.parse(localStorage.getItem(plannerDraftKey(kind)) || 'null');
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  } catch { return {}; }
+}
+function bindPlannerDraft(form, kind){
+  if(!form)return;
+  const draft = readPlannerDraft(kind);
+  for(const field of form.elements){
+    if(!field.name || !(field.name in draft))continue;
+    if(field.type === 'checkbox')field.checked = Boolean(draft[field.name]);
+    else if(field.type === 'radio'){field.checked = field.value === draft[field.name];}
+    else field.value = String(draft[field.name] ?? '');
+  }
+  const persist = () => {
+    const values = {};
+    for(const field of form.elements){
+      if(!field.name || field.disabled)continue;
+      if(field.type === 'checkbox')values[field.name] = field.checked;
+      else if(field.type === 'radio'){if(field.checked)values[field.name] = field.value;}
+      else values[field.name] = field.value;
+    }
+    try { localStorage.setItem(plannerDraftKey(kind), JSON.stringify(values)); }
+    catch { /* Do not interrupt typing if browser storage is unavailable. */ }
+  };
+  form.addEventListener('input', persist);
+  form.addEventListener('change', persist);
+  form.addEventListener('submit', persist);
+}
+function clearPlannerDraft(kind){
+  try { localStorage.removeItem(plannerDraftKey(kind)); } catch {}
+}
 function money(n){return 'BDT '+Number(n||0).toLocaleString('en-BD')}
 function csvCell(value){const raw=String(value??'');const safe=/^[\u0000-\u0020\uFEFF\u200B-\u200D\u2060]*[=+@-]/.test(raw)?"'"+raw:raw;return '"'+safe.replaceAll('"','""')+'"'}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -162,6 +201,7 @@ const clearCart=document.querySelector('#clear-cart');if(clearCart)clearCart.onc
 
 
 const plannerForm=document.querySelector('#planner-brief-form');
+if(plannerForm)bindPlannerDraft(plannerForm,'brief');
 if(plannerForm)plannerForm.onsubmit=e=>{e.preventDefault();const f=new FormData(plannerForm);const title=String(f.get('title')||'').trim();if(!title){alert('A brief title is required.');return;}const budget=String(f.get('budget')||'').trim();const brief=['BK-BusiCare · '+(getContentPlannerModule(selectedContentModule)?.label||'Content Planner'),'Title: '+title,'Platform: '+String(f.get('platform')||''),'Objective: '+String(f.get('objective')||''),'Audience: '+String(f.get('audience')||''),'Planning budget (BDT): '+(budget||'Not specified'),'Proposed date: '+String(f.get('date')||'Not specified'),'Notes: '+String(f.get('notes')||''),'Status: Planning only — no live campaign, publishing or spend.'].join('\\n');const output=document.querySelector('#planner-brief-output');output.value=brief;const download=document.querySelector('#planner-download');download.disabled=false;};
 const plannerDownload=document.querySelector('#planner-download');
 if(plannerDownload)plannerDownload.onclick=()=>{const value=document.querySelector('#planner-brief-output')?.value||'';if(!value)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([value],{type:'text/plain;charset=utf-8'}));a.download='bk-busicare-planning-brief.txt';a.click();URL.revokeObjectURL(a.href);};
@@ -173,7 +213,7 @@ const add=document.querySelector('#add-lead');if(add)add.onclick=()=>{document.q
 bindLeadActions();
 document.querySelectorAll('[data-status]').forEach(s=>s.onchange=()=>{const l=data.leads.find(x=>x.id===Number(s.dataset.status));if(l){l.status=s.value;save();shell()}});
 const buildPrompt=document.querySelector('#build-copilot-prompt');if(buildPrompt)buildPrompt.onclick=()=>{try{const prompt=buildContentPrompt({topic:document.querySelector('#copilot-topic').value,platform:document.querySelector('#copilot-platform').value,audience:document.querySelector('#copilot-audience').value,objective:document.querySelector('#copilot-objective').value,offer:document.querySelector('#copilot-offer').value});document.querySelector('#copilot-output').value=prompt;document.querySelector('#copy-copilot-prompt').disabled=false}catch(error){alert(error.message)}};const copyPrompt=document.querySelector('#copy-copilot-prompt');if(copyPrompt)copyPrompt.onclick=async()=>{const output=document.querySelector('#copilot-output');try{await navigator.clipboard.writeText(output.value);alert('Prompt copied.')}catch{output.focus();output.select();alert('Prompt selected. Choose Copy to copy it.')}};
-const ac=document.querySelector('#add-content');if(ac)ac.onclick=()=>{document.querySelector('#content-form').innerHTML=`<form class="panel form" id="new-content"><h3>Content Plan</h3><div class="form-grid"><label>Content Title *<input name="title" maxlength="200" required></label><label>Platform<select name="platform"><option>Facebook</option><option>Instagram</option><option>TikTok</option><option>LinkedIn</option><option>YouTube</option></select></label><label>Date<input name="date" type="date"></label><label>Status<select name="status"><option>Idea</option><option>Draft</option><option>Ready for review</option></select></label></div><button class="primary">Save</button></form>`;document.querySelector('#new-content').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const item=Object.fromEntries(f);item.title=String(item.title||'').trim();if(!item.title||item.title.length>200){alert('Enter a content title of no more than 200 characters.');return;}data.content.push(item);save();shell()}};
+const ac=document.querySelector('#add-content');if(ac)ac.onclick=()=>{document.querySelector('#content-form').innerHTML=`<form class="panel form" id="new-content"><h3>Content Plan</h3><div class="form-grid"><label>Content Title *<input name="title" maxlength="200" required></label><label>Platform<select name="platform"><option>Facebook</option><option>Instagram</option><option>TikTok</option><option>LinkedIn</option><option>YouTube</option></select></label><label>Date<input name="date" type="date"></label><label>Status<select name="status"><option>Idea</option><option>Draft</option><option>Ready for review</option></select></label></div><button class="primary">Save</button></form>`;const newContentForm=document.querySelector('#new-content');bindPlannerDraft(newContentForm,'content');newContentForm.onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const item=Object.fromEntries(f);item.title=String(item.title||'').trim();if(!item.title||item.title.length>200){alert('Enter a content title of no more than 200 characters.');return;}data.content.push(item);if(save()){clearPlannerDraft('content');shell()}}};
 document.querySelectorAll('[data-delete-content]').forEach(b=>b.onclick=()=>{data.content.splice(Number(b.dataset.deleteContent),1);save();shell()});
 const ss=document.querySelector('#save-settings');if(ss)ss.onclick=()=>{data.workspace.name=document.querySelector('#workspace-name').value.trim()||'BK-BusiCare';save();shell()};
 const be=document.querySelector('#backup-export');if(be)be.onclick=()=>{const blob=new Blob([JSON.stringify({format:'bkbusicare-backup',version:1,exportedAt:new Date().toISOString(),data},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='bk-busicare-backup.json';a.click();URL.revokeObjectURL(a.href)};
