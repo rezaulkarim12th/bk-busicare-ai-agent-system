@@ -38,3 +38,13 @@ test('app navigation includes AI Agent Automation and renders the ten module car
   assert.match(source, /Setup pending/);
   assert.match(source, /operational workflows, integrations, permissions and execution services are not enabled/);
 });
+
+test('Business Services includes the five approved service sections and AI automation subtopics', async () => {
+  const source = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.match(source, /'Business Services':\['Digital Marketing','Paid Ads','SEO & Organic Growth','E-commerce','Business Automation & AI Solutions'\]/);
+  assert.match(source, /id:'business-automation-ai',name:'Business Automation & AI Solutions'/);
+  for (const item of ['AI Chatbot & Customer Support','Business Process Automation','CRM & Lead Automation','AI Workflow Integration','Business Reporting Automation']) {
+    assert.ok(source.includes(item));
+  }
+  assert.match(source, /'Business Automation & AI Solutions':'#business-automation-ai'/);
+});
