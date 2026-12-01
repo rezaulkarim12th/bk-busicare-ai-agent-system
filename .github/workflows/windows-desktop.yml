@@ -1,4 +1,5 @@
 name: BK-BusiCare One Windows Build
+# Delivery-branch build validation; artifact remains a portable x64 executable.
 
 on:
   workflow_dispatch:
