@@ -1,9 +1,10 @@
 name: BK-BusiCare One Windows Build
+# Delivery-branch build validation; artifact remains a portable x64 executable.
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, delivery/android-apk-2026-12-01]
     paths:
       - '.github/workflows/windows-desktop.yml'
       - 'capacitor.config.json'
@@ -16,6 +17,8 @@ on:
       - 'tests/**'
       - 'index.html'
       - 'vite.config.js'
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
@@ -26,11 +29,11 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
       - name: Install locked dependencies
         run: npm ci
@@ -43,7 +46,7 @@ jobs:
       - name: Package Windows x64 portable application
         run: npx electron-builder --win portable --x64 --config electron-builder.yml
       - name: Upload Windows installer
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: BK-BusiCare-One-Windows-x64
           path: release/*.exe

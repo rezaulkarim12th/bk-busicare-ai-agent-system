@@ -52,12 +52,12 @@ jobs:
         shell: bash
         run: |
           log_file="$RUNNER_TEMP/supabase-start.log"
-          if ! supabase start >"$log_file" 2>&1; then
+          if ! supabase start --exclude inbucket >"$log_file" 2>&1; then
             echo "Supabase local stack failed to start. Sanitized diagnostic tail:"
             tail -n 60 "$log_file" | sed -E 's/(Publishable|Secret|Access Key|Secret Key)(.*)/\1 [REDACTED]/'
             exit 1
           fi
-          echo "Disposable local Supabase stack started successfully."
+          echo "Disposable local Supabase stack started successfully (Inbucket excluded to avoid shared-runner port collision)."
 
       - name: Apply all migrations to the disposable local database
         run: supabase db reset --local

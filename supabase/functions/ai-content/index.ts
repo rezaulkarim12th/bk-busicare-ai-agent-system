@@ -90,13 +90,25 @@ Deno.serve(async (req: Request) => {
   const offer = typeof input.offer === "string" ? input.offer.trim().slice(0, 300) : "";
   if (!topic || topic.length > 500 || !allowedPlatforms.has(platform)) return json({ error: "Provide a topic (max 500 characters) and a supported platform" }, 400, origin);
 
-  const apiKey = Deno.env.get("OPENAI_API_KEY");
-  const model = Deno.env.get("OPENAI_MODEL") || "gpt-5-mini";
-  if (!apiKey || !model) return json({ error: "AI provider is not configured" }, 503, origin);
+  const geminiApiKey = Deno.env.get("GEMINI_API_KEY");
+  const geminiModel = "gemini-3.5-flash-lite";
+  const openaiApiKey = Deno.env.get("OPENAI_API_KEY");
+  const openaiModel = Deno.env.get("OPENAI_MODEL") || "gpt-5-mini";
+  if (!geminiApiKey && !openaiApiKey) return json({ code: "AI_PROVIDER_NOT_CONFIGURED", error: "No AI provider is configured." }, 503, origin);
 
-  const { data: quotaAllowed, error: quotaError } = await admin.rpc("reserve_ai_content_generation", { target_actor: authData.user.id });
-  if (quotaError) { console.error("AI quota reservation failed", { code: quotaError.code }); return json({ error: "Usage limit service temporarily unavailable" }, 503, origin); }
-  if (quotaAllowed !== true) return json({ error: "AI usage limit reached. Try again later." }, 429, origin);
+  const { data: reservationId, error: quotaError } = await admin.rpc("reserve_ai_content_generation_v2", { target_actor: authData.user.id });
+  if (quotaError) {
+    console.error("AI quota reservation failed", { code: quotaError.code });
+    return json({ code: "AI_USAGE_SERVICE_UNAVAILABLE", error: "Usage limit service temporarily unavailable. No AI draft was generated." }, 503, origin);
+  }
+  if (reservationId === null || reservationId === undefined) {
+    return json({ code: "AI_USAGE_LIMIT_REACHED", error: "AI usage limit reached. Try again later." }, 429, origin);
+  }
+  const reservation = Number(reservationId);
+  if (!Number.isSafeInteger(reservation) || reservation <= 0) {
+    console.error("AI quota reservation returned an invalid identifier");
+    return json({ code: "AI_USAGE_SERVICE_UNAVAILABLE", error: "Usage limit service temporarily unavailable. No AI draft was generated." }, 503, origin);
+  }
 
   const prompt = [
     "Create one accurate, non-deceptive social media draft.",
@@ -108,26 +120,76 @@ Deno.serve(async (req: Request) => {
     `Offer or verified facts: ${offer || "Not provided"}`,
   ].join("\n");
 
+  let generationSucceeded = false;
   try {
-    const response = await fetch("https://api.openai.com/v1/responses", {
-      method: "POST",
-      headers: { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model, input: prompt, max_output_tokens: 1200, store: false }),
-      signal: AbortSignal.timeout(25_000),
-    });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      console.error("OpenAI request failed", { status: response.status, requestId: response.headers.get("x-request-id") });
-      return json({ error: "AI provider request failed" }, 502, origin);
+    if (geminiApiKey) {
+      try {
+        const geminiResponse = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent`,
+          {
+            method: "POST",
+            headers: { "x-goog-api-key": geminiApiKey, "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ role: "user", parts: [{ text: prompt }] }],
+              generationConfig: { maxOutputTokens: 1200, temperature: 0.7 },
+            }),
+            signal: AbortSignal.timeout(25_000),
+          },
+        );
+        const geminiResult = await geminiResponse.json().catch(() => ({}));
+        if (geminiResponse.ok) {
+          const candidates = Array.isArray(geminiResult.candidates) ? geminiResult.candidates : [];
+          const generatedText = candidates.flatMap((candidate: Record<string, unknown>) => {
+            const content = candidate.content && typeof candidate.content === "object" ? candidate.content as Record<string, unknown> : {};
+            return Array.isArray(content.parts) ? content.parts : [];
+          }).filter((part: Record<string, unknown>) => typeof part.text === "string")
+            .map((part: Record<string, unknown>) => part.text as string).join("\n").trim();
+          if (generatedText) {
+            generationSucceeded = true;
+            return json({ text: generatedText, provider: "gemini", published: false }, 200, origin);
+          }
+          console.error("Gemini returned no draft text");
+        } else {
+          const providerError = geminiResult && typeof geminiResult.error === "object" ? geminiResult.error as Record<string, unknown> : {}; console.error("Gemini request failed", { status: geminiResponse.status, code: providerError.status ?? null, requestId: geminiResponse.headers.get("x-goog-request-id") });
+        }
+      } catch (error) {
+        console.error("Gemini request unavailable", error instanceof Error ? error.name : "unknown");
+      }
     }
-    const output = Array.isArray(result.output) ? result.output : [];
-    const text = output.flatMap((item: Record<string, unknown>) => item.type === "message" && Array.isArray(item.content) ? item.content : [])
-      .filter((item: Record<string, unknown>) => item.type === "output_text" && typeof item.text === "string")
-      .map((item: Record<string, unknown>) => item.text as string).join("\n").trim();
-    if (!text) return json({ error: "AI provider returned no text" }, 502, origin);
-    return json({ text, provider: "openai", published: false }, 200, origin);
-  } catch (error) {
-    console.error("AI request unavailable", error instanceof Error ? error.name : "unknown");
-    return json({ error: "AI service temporarily unavailable" }, 503, origin);
+
+    if (openaiApiKey) {
+      try {
+        const openaiResponse = await fetch("https://api.openai.com/v1/responses", {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${openaiApiKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ model: openaiModel, input: prompt, max_output_tokens: 1200, store: false }),
+          signal: AbortSignal.timeout(25_000),
+        });
+        const openaiResult = await openaiResponse.json().catch(() => ({}));
+        if (openaiResponse.ok) {
+          const output = Array.isArray(openaiResult.output) ? openaiResult.output : [];
+          const generatedText = output.flatMap((item: Record<string, unknown>) => item.type === "message" && Array.isArray(item.content) ? item.content : [])
+            .filter((item: Record<string, unknown>) => item.type === "output_text" && typeof item.text === "string")
+            .map((item: Record<string, unknown>) => item.text as string).join("\n").trim();
+          if (generatedText) {
+            generationSucceeded = true;
+            return json({ text: generatedText, provider: "openai", fallback_from: geminiApiKey ? "gemini" : null, published: false }, 200, origin);
+          }
+        }
+        console.error("OpenAI backup request failed", { status: openaiResponse.status, requestId: openaiResponse.headers.get("x-request-id") });
+      } catch (error) {
+        console.error("OpenAI backup unavailable", error instanceof Error ? error.name : "unknown");
+      }
+    }
+
+    return json({ code: "AI_PROVIDERS_UNAVAILABLE", error: "Gemini and OpenAI could not generate a draft. No draft was generated." }, 503, origin);
+  } finally {
+    if (!generationSucceeded) {
+      const { error: releaseError } = await admin.rpc("release_ai_content_generation_reservation", {
+        target_actor: authData.user.id,
+        target_reservation_id: reservation,
+      });
+      if (releaseError) console.error("AI usage reservation release failed", { code: releaseError.code });
+    }
   }
 });
