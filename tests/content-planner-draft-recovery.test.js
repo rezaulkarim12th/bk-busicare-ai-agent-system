@@ -8,7 +8,7 @@ test('Content Planner uses the requested title, platform, schedule and content f
   assert.match(source, /name="platform"/);
   assert.match(source, /Schedule \(ISO date\/time\)/);
   assert.match(source, /name="schedule" type="datetime-local"/);
-  assert.match(source, /name="content"<textarea/);
+  assert.match(source, /<textarea name="content"/);
   assert.match(source, />Add Content<\/button>/);
 });
 
