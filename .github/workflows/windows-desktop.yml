@@ -3,7 +3,7 @@ name: BK-BusiCare One Windows Build
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, delivery/android-apk-2026-12-01]
     paths:
       - '.github/workflows/windows-desktop.yml'
       - 'capacitor.config.json'
