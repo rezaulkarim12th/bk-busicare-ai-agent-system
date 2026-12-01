@@ -175,7 +175,7 @@ test('Content Planner deletion is owner/admin-only, confirmed, duplicate-guarded
   assert.match(handler, /b\.dataset\.deleting === 'true'/);
   assert.match(handler, /\.eq\('id', recordId\)/);
   assert.match(handler, /\.eq\('workspace_id', activeId\)/);
-  assert.match(handler, /\.select\('id'\)\.single\(\)/);
+  assert.match(handler, /\.select\('id'\)\s*\.single\(\)/);
   assert.match(handler, /if \(!deleted\.data\?\.id\)/);
   assert.match(handler, /Other workspace records have been kept/);
 });
