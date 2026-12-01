@@ -287,12 +287,11 @@ if (hasUrl !== hasKey) {
 
   // Render AI draft Markdown safely as readable HTML instead of exposing raw ** markers.
   function renderAiDraft(text) {
-    const escapeHtml = value => safe(value);
-    const inline = value => escapeHtml(value).replace(/\\*\\*(.+?)\\*\\*/g, '<strong>$1</strong>');
-    return String(text || '').trim().split(/\\n\\s*\\n/)
+    const inline = value => safe(value).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    return String(text || '').trim().split(/\n\s*\n/)
       .filter(Boolean)
       .map(block => '<p style="margin:0 0 14px;line-height:1.65;overflow-wrap:anywhere">' +
-        block.split('\\n').map(inline).join('<br>') + '</p>')
+        block.split('\n').map(inline).join('<br>') + '</p>')
       .join('');
   }
   function card(html) {
