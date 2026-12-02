@@ -1014,3 +1014,15 @@ header{border-bottom:1px solid var(--line)}.eyebrow{color:#88734e}h1,h2,h3{color
 .text-btn{color:#985b50}.empty-panel{background:#fbfaf6;border-color:#dcded2}footer{border-top:1px solid var(--line);color:#85877c}
 :focus-visible{outline:3px solid #a98753;outline-offset:2px}
 @media(max-width:700px){.sidebar{background:linear-gradient(180deg,#123a2b,#174b38)!important}.sidebar .nav.active{background:#e9e2d2!important;color:#183d2d!important;border-color:#d5c7a9!important}.sidebar .nav.active span{background:#174b38!important;color:#f3eee2!important}.welcome{border-radius:14px}}
+
+
+/* Central account hub — UI foundation; provider connections remain disabled until OAuth backends are configured. */
+#bk-secure-gate .busicare-account-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+#bk-secure-gate .busicare-account-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0;padding:16px;border:1px solid #e2e8ef;border-radius:15px;background:linear-gradient(145deg,#fff,#f8fafc);box-shadow:0 5px 16px #1025420a}
+#bk-secure-gate .busicare-account-card small{color:#a17a2e;font-size:9px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase}
+#bk-secure-gate .busicare-account-card h3{margin:5px 0;color:#102542}
+#bk-secure-gate .busicare-account-card p{margin:0;color:#68788d;font-size:11px;line-height:1.55}
+#bk-secure-gate .busicare-account-status{padding:5px 9px;border-radius:30px;background:#fff4dc;color:#8a641e;font-size:10px;font-weight:800}
+#bk-secure-gate .busicare-account-card button{margin-top:auto!important;background:linear-gradient(135deg,#f4e2b1,#d0a650)!important;color:#102542!important;border:1px solid #c9a24f!important}
+#bk-secure-gate .busicare-account-card button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:600px){#bk-secure-gate .busicare-account-grid{grid-template-columns:1fr}#bk-secure-gate .busicare-account-card{padding:14px}}
