@@ -52,3 +52,16 @@ test('Content Planner UI renders module navigation and a planning-only brief for
   assert.match(source, /Planning mode · No live execution/);
   assert.match(source, /planner-download/);
 });
+
+
+test('Content Planner supports editing and duplicating saved content plans', async () => {
+  const source = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.match(source, /data-edit-content/);
+  assert.match(source, /data-copy-content/);
+  assert.match(source, /openContentForm\(Number\(b\.dataset\.editContent\)\)/);
+  assert.match(source, /openContentForm\(Number\(b\.dataset\.copyContent\),true\)/);
+  assert.match(source, /data\.content\[index\]=values/);
+  assert.match(source, /data\.content\.push\(values\)/);
+  assert.match(source, /Copy of \$\{item\.title\}/);
+  assert.match(source, /id="cancel-content"/);
+});
