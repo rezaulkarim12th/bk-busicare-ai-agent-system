@@ -37,7 +37,7 @@ jobs:
   build-android:
     name: Build BK-BusiCare Android APK
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -92,8 +92,8 @@ jobs:
               "targetSdkVersion": "36",
           }
           for key, value in expected.items():
-              pattern = rf"(?m)^(\s*{key}\s*=\s*)\d+(\s*)$"
-              content, count = re.subn(pattern, rf"\g<1>{value}\g<2>", content)
+              pattern = rf"(?m)^(\\s*{key}\\s*=\\s*)\\d+(\\s*)$"
+              content, count = re.subn(pattern, rf"\\g<1>{value}\\g<2>", content)
               if count != 1:
                   raise SystemExit(f"Expected exactly one {key} setting in variables.gradle; found {count}")
           variables.write_text(content)
@@ -101,8 +101,8 @@ jobs:
           root_build = Path("build.gradle")
           root_content = root_build.read_text()
           root_content, count = re.subn(
-              r"(com\.android\.tools\.build:gradle:)\d+\.\d+\.\d+",
-              r"\g<1>8.9.1",
+              r"(com\\.android\\.tools\\.build:gradle:)\\d+\\.\\d+\\.\\d+",
+              r"\\g<1>8.9.1",
               root_content,
               count=1,
           )
@@ -118,6 +118,39 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon assembleDebug
+
+      - name: Android 16 emulator install, launch and crash smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          script: |
+            set -euo pipefail
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            adb shell monkey -p com.bkbusicare.app 1
+            sleep 15
+            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -q 'com.bkbusicare.app'
+            adb logcat -d -t 5000 > /tmp/busicare-android16-logcat.txt
+            if grep -A6 -B2 'FATAL EXCEPTION' /tmp/busicare-android16-logcat.txt | grep -q 'com.bkbusicare.app'; then
+              echo 'BK-BusiCare One crashed during Android 16 launch.'
+              exit 1
+            fi
+            adb shell screencap -p /sdcard/busicare-android16-home.png
+            adb pull /sdcard/busicare-android16-home.png /tmp/busicare-android16-home.png
+            echo 'Android 16 emulator install, foreground launch and crash smoke test passed.'
+
+      - name: Upload Android 16 emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BK-BusiCare-Android16-emulator-evidence
+          path: |
+            /tmp/busicare-android16-home.png
+            /tmp/busicare-android16-logcat.txt
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
