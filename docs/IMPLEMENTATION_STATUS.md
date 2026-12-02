@@ -147,3 +147,38 @@ Do not load real customer data, enable checkout/payment, publish social content 
 - [Security audit](SECURITY_AUDIT.md)
 - [Commerce integration plan](COMMERCE_INTEGRATION_PLAN.md)
 - [Media integration plan](MEDIA_INTEGRATION_PLAN.md)
+
+
+---
+
+## Alternative completion and latest blockers — 2026-12-02
+
+This section supersedes older CI/run references above where they conflict with the latest run IDs and commit hashes.
+
+### Verified latest evidence
+- Current working branch: `feature/central-account-hub-foundation`; PR #38 remains Draft and unmerged.
+- Latest Android build run `46924261172`: APK build and artifact upload passed. Android 16 emulator smoke test failed before app installation with `Failure calling service package: Broken pipe (32)`; the emulator had booted, but Android Package Manager/ADB transport was not ready. No app launch or crash conclusion can be drawn from this failed install.
+- Android workflow hardening commit: `2fc6ba07c2757843c8c823a051667e873031fcc0`. It adds Package Manager readiness checks, transient ADB install retries, diagnostic logcat capture, clean emulator data, 4 GB RAM and a longer timeout. This code change is committed; a successful CI run of the fix has not yet been recorded.
+- Local Supabase CI run `46924828735` passed: application/migration static tests, Edge Function type-check, all migrations applied to a disposable local Supabase stack, pgTAP RLS isolation tests, local service verification and teardown.
+- Web CI run `46924261182` passed dependency audit, Edge Function type-check, migration safety checks, JS syntax checks and production bundle build. Deployment was skipped on the feature branch.
+- Windows portable EXE workflow run `46923890579` passed tests, web asset build, packaging and artifact upload. This is CI packaging evidence, not a physical Windows runtime acceptance test.
+
+### Alternatives implemented or in progress
+- **Windows installer alternative:** the Windows build configuration now targets both portable x64 EXE and a per-user NSIS setup EXE. This provides a conventional installer alternative to MSIX without requiring an MSIX publisher certificate. The configuration commit is `78794cfd331ea1c69d8e35d779ed420bf22093fc`; the new workflow artifact has not yet been produced/verified. Do not describe this as an MSIX.
+- **Android runtime alternative:** use the APK build plus package inspection/static CI checks as pre-acceptance evidence while the emulator runner issue is addressed. This does not replace Android 16 install/launch testing or physical-device QA.
+- **Database security alternative:** local disposable Supabase migration + pgTAP tests passed. This validates migration application and the included policy tests without touching Production. Real TEST project two-user end-to-end authorization remains a separate acceptance gate.
+- **AI provider alternative:** keep AI Content Studio draft-only and verify function validation/authorization through code and tests until the owner configures `OPENAI_API_KEY` and `OPENAI_MODEL` in Supabase TEST secrets. No API key may be placed in source, browser variables or chat; no paid usage is initiated.
+- **MSIX alternative:** unsigned MSIX packaging is not considered an installable release. A valid package identity, publisher identity and signing certificate are required for a trusted install path. The NSIS per-user setup EXE is the available practical Windows installer alternative for now.
+
+### Still requires owner/device action
+- Android 8–16 real-device matrix, tablet acceptance, Windows runtime acceptance and successful Android 16 emulator install/launch.
+- MSIX publisher identity/certificate and signing, or acceptance of the NSIS installer alternative.
+- Supabase TEST Auth accounts, email delivery configuration and a controlled two-user/two-workspace live API isolation test.
+- Supabase TEST server-side `OPENAI_API_KEY` and `OPENAI_MODEL` configuration followed by authenticated AI draft generation E2E. Do not expose secrets.
+- OAuth developer registrations, redirect URIs, scopes and secure token handling for each external platform.
+- Release signing key, signed APK/AAB, upgrade/rollback checks, backup/restore drill and owner release approval.
+
+### Explicit safety and release holds
+- Leaked Password Protection remains unchanged and on hold per owner instruction.
+- No Production schema/data/Auth changes, no external publishing, no payment activation, no ad spend, no PR merge and no Play Store publication.
+- Debug APK and unsigned/portable Windows artifacts are test deliverables only. They are not certified production releases.
