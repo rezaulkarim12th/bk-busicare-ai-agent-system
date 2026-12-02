@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { mountProjectsWorkspace } from './projects-workspace.js';
+import { mountSeoWorkspace } from './seo-workspace.js';
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim();
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
@@ -544,6 +545,8 @@ if (hasUrl !== hasKey) {
         '<div class="busicare-info-card"><b>Connected accounts <span>Not connected</span></b><span>OAuth apps, scopes, redirect URLs and secure callbacks are required for each provider.</span></div>' +
         '<div class="busicare-info-card"><b>Security review <span>Pending</span></b><span>Supabase Leaked Password Protection remains disabled. Complete live authorization, recovery and backup tests before production release.</span></div>' +
         '<p>External publishing, messaging, payments and advertising spend remain disabled until integrations are verified and explicitly approved.</p>';
+    } else if (page === 'SEO Growth') {
+      body = '<h2>SEO Growth</h2><section id="bk-seo-workspace">Loading SEO workspace…</section>';
     } else if (page === 'Projects') {
       body = '<h2>Projects & Tasks</h2><section id="bk-projects-workspace">Loading projects and tasks…</section>';
     } else {
@@ -595,6 +598,7 @@ if (hasUrl !== hasKey) {
       if (message) message.textContent = b.dataset.accountConnect + ': OAuth setup is not configured yet. No account was connected.';
     });
     if (page === 'Team') loadMembers();
+    if (page === 'SEO Growth') mountSeoWorkspace({ supabase, workspaceId: activeId, role: activeRole, host: root.querySelector('#bk-seo-workspace') }).catch(err => { const host = root.querySelector('#bk-seo-workspace'); if (host) host.textContent = err.message || 'Unable to load SEO records.'; });
     if (page === 'Projects') mountProjectsWorkspace({ supabase, workspaceId: activeId, role: activeRole, host: root.querySelector('#bk-projects-workspace') }).catch(err => { const host = root.querySelector('#bk-projects-workspace'); if (host) host.textContent = err.message || 'Unable to load projects.'; });
     bindDataActions();
   }
