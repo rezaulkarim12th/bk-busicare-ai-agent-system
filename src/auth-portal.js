@@ -497,6 +497,7 @@ if (hasUrl !== hasKey) {
       ['Training','⌂','Courses · Live Class · Skills','Training'],
       ['Projects','▤','Plan · Tasks · Progress','Projects'],
       ['E-commerce','▧','Store · Products · Orders','E-commerce'],
+      ['Connected Accounts','◎','Social · Ads · Store · Support','Connected Accounts'],
       ['Team','♙','Members · Roles · Work','Team'],
       ['Profile','◎','Account · Workspace','Profile'],
       ['Settings','⚙','Security · Backup · Help','Settings']
@@ -515,6 +516,20 @@ if (hasUrl !== hasKey) {
         '<div class="busicare-data-table"><table><thead><tr><th>Title</th><th>Platform</th><th>Schedule</th><th>Status</th><th>Actions</th></tr></thead><tbody>' + contentRows() + '</tbody></table></div>';
     } else if (page === 'AI Content Studio' || page === 'AI Tools') {
       body = '<h2>AI Content Studio</h2><p>Only authenticated workspace members can create drafts. AI does not publish posts or send messages to anyone.</p>' + (activeRole==='viewer'?'<p>Read-only access</p>':'<form id="ai-content-form" class="busicare-secure-form"><label>Topic *<input name="topic" maxlength="500" required></label><label>Platform<select name="platform"><option>Facebook</option><option>Instagram</option><option>TikTok</option><option>LinkedIn</option><option>YouTube</option></select></label><label>Audience<input name="audience" maxlength="240" value="General audience"></label><label>Objective<input name="objective" maxlength="240" value="Useful, accurate engagement"></label><label class="busicare-form-wide">Offer / verified facts<textarea name="offer" maxlength="300"></textarea></label><button>Generate AI draft</button></form>') + '<label class="busicare-output-label">Generated draft<textarea id="ai-draft-output" rows="12" readonly>' + safe(aiDraft?.text || '') + '</textarea></label>' + (activeRole==='viewer'?'':button('Save draft to Content Planner','save-ai-draft','' + (aiDraft?'':' disabled'))) + '<p>AI output is a draft. Verify the information and obtain human approval before publishing.</p>';
+    } else if (page === 'Connected Accounts') {
+      const providers = [
+        ['Facebook','Social publishing & page insights','Social'],
+        ['Instagram','Professional account & media publishing','Social'],
+        ['TikTok','Video publishing & account insights','Social'],
+        ['LinkedIn','Page publishing & analytics','Social'],
+        ['YouTube','Video channel & publishing','Social'],
+        ['Meta Ads','Campaigns, audiences & reporting','Advertising'],
+        ['Google Ads','Campaigns, keywords & reporting','Advertising'],
+        ['Shopify','Products, orders & store operations','Commerce'],
+        ['WhatsApp Business','Customer conversations & support','Messaging'],
+        ['Email','Customer communication & notifications','Messaging']
+      ];
+      body = '<h2>Connected Accounts</h2><p>Connect your approved business accounts to manage them from one workspace. Connections are not active until each provider OAuth app, permissions and secure server callback are configured.</p><div class="busicare-account-grid">' + providers.map(([name,description,category]) => '<article class="busicare-account-card"><div><small>' + safe(category) + '</small><h3>' + safe(name) + '</h3><p>' + safe(description) + '</p></div><span class="busicare-account-status">Not connected</span><button type="button" data-account-connect="' + safe(name) + '"' + (activeRole==='viewer'?' disabled':'') + '>Connection setup</button></article>').join('') + '</div><div class="busicare-home-note"><b>Security</b><span>OAuth tokens must be encrypted and stored server-side. Never paste account passwords or API secrets into this app.</span></div><p data-account-note role="status"></p>';
     } else if (page === 'Team') {
       body = '<h2>Team & Collaboration</h2><p>Role: ' + safe(activeRole) + '</p>' + ((activeRole==='owner'||activeRole==='admin')?'<form id="invite-form" class="busicare-invite-form"><input name="email" type="email" required placeholder="Member email"><select name="role"><option value="member">Member</option><option value="viewer">Viewer</option>' + (activeRole==='owner'?'<option value="admin">Admin</option>':'') + '</select><button>Send invitation</button></form>':'') + '<div id="members">Loading members…</div>';
     } else if (page === 'Profile') {
@@ -564,6 +579,10 @@ if (hasUrl !== hasKey) {
       page=b.dataset.folder;
       portalView();
       bindDataActions();
+    });
+    root.querySelectorAll('[data-account-connect]').forEach(b => b.onclick = () => {
+      const message = root.querySelector('[data-account-note]');
+      if (message) message.textContent = b.dataset.accountConnect + ': OAuth setup is not configured yet. No account was connected.';
     });
     if (page === 'Team') loadMembers();
     bindDataActions();
