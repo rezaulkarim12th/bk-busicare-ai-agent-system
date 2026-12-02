@@ -38,6 +38,8 @@ jobs:
     name: Build BK-BusiCare Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      ANDROID_I_WANT_MY_TCG: 'yes'
     steps:
       - name: Checkout
         uses: actions/checkout@v4
