@@ -296,7 +296,7 @@ if (hasUrl !== hasKey) {
   #bk-secure-gate .busicare-home-hero h2{color:#fff!important;font-size:clamp(22px,4vw,30px)!important;margin:7px 0!important}
   #bk-secure-gate .busicare-home-hero p{color:#e0e8f0;margin:0 0 13px;font-size:13px}
   #bk-secure-gate .busicare-home-tags{display:flex;flex-wrap:wrap;gap:7px}
-  #bk-secure-gate .busicare-home-tags span{padding:5px 9px;border:1px solid #e6c87866;border-radius:30px;background:#ffffff12;color:#f5dfaa;font-size:10px;letter-spacing:0}
+  #bk-secure-gate .busicare-home-tags button{padding:6px 11px!important;border:1px solid #e6c87866!important;border-radius:30px!important;background:#ffffff12!important;color:#f5dfaa!important;font-size:11px!important;letter-spacing:0;min-height:34px!important;cursor:pointer}#bk-secure-gate .busicare-home-tags button:focus-visible{outline:2px solid #f5dfaa;outline-offset:2px}#bk-secure-gate .busicare-home-tags button:hover{background:#ffffff24!important}
   #bk-secure-gate .busicare-home-mark{align-self:center;color:#f3d78b55;font-size:clamp(42px,8vw,72px);font-weight:900;letter-spacing:-7px}
   #bk-secure-gate .busicare-folder-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
   #bk-secure-gate .busicare-folder-card{position:relative;display:flex!important;align-items:center!important;gap:12px!important;min-width:0!important;min-height:94px!important;margin:0!important;padding:13px!important;text-align:left!important;border:1px solid #e7e0d3!important;border-radius:17px!important;background:linear-gradient(145deg,#fff,#fbf8f0)!important;color:#142943!important;box-shadow:0 5px 14px #10254212!important;transition:transform .16s ease,box-shadow .16s ease}
@@ -504,7 +504,7 @@ if (hasUrl !== hasKey) {
     ];
     let body = '';
     if (page === 'Dashboard') {
-      body = '<section class="busicare-home-hero"><div><span>WELCOME TO ONE</span><h2>Grow your business with AI</h2><p>Your business and career workspace</p><div class="busicare-home-tags"><span>AI</span><span>Marketing</span><span>Freelancing</span><span>E-commerce</span><span>Training</span></div></div><div class="busicare-home-mark">BK</div></section>' +
+      body = '<section class="busicare-home-hero"><div><span>WELCOME TO ONE</span><h2>Grow your business with AI</h2><p>Your business and career workspace</p><div class="busicare-home-tags" aria-label="Quick access categories"><button type="button" data-folder="AI Tools">AI</button><button type="button" data-folder="Marketing">Marketing</button><button type="button" data-folder="Freelancing">Freelancing</button><button type="button" data-folder="E-commerce">E-commerce</button><button type="button" data-folder="Training">Training</button></div></div><div class="busicare-home-mark">BK</div></section>' +
         '<div class="busicare-folder-grid" aria-label="Workspace folders">' + folderItems.map(([name,icon,description,route]) => '<button type="button" class="busicare-folder-card" data-folder="' + safe(route) + '"><span class="busicare-folder-icon">' + icon + '</span><span class="busicare-folder-copy"><b>' + safe(name) + '</b><small>' + safe(description) + '</small></span><span class="busicare-folder-arrow" aria-hidden="true">›</span></button>').join('') + '</div>' +
         '<div class="busicare-home-note"><b>Workspace Overview</b><span>' + leads.length + ' leads · ' + contentItems.length + ' content items · ' + safe(activeRole) + ' access</span></div>';
     } else if (page === 'Leads') {
