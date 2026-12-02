@@ -2,47 +2,46 @@
 
 Last verified: 2026-12-02
 
-## Current delivery snapshot (2026-12-02)
+## Current delivery snapshot
 
 **Release decision: Android debug build available for controlled testing; not a production release.**
 
 - Repository: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system
 - Working branch: `feature/central-account-hub-foundation`
-- Current branch head at this verification: `45242267e119838a008ad0abef80ad9ede1b5827`
-- Draft pull request: [#38](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/pull/38). It remains open and unmerged.
-- Latest web CI: [run 46900148081](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/46900148081) — successful. Dependency audit, Edge Function type-check, migration safety checks, JavaScript syntax checks and Vite production build passed.
-- Latest Android debug build: [run 46899122777](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/46899122777) — successful. All workflow steps, including APK upload, passed.
+- Current verified code head: `687b8a35928e5ab3b4e55bc840dbc15932152bfa`
+- Draft pull request: [#38](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/pull/38). It remains open, Draft and unmerged; mergeable status was true at last check.
+- Web CI: [run 46913922639](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/46913922639) — build job successful; deploy skipped on the feature branch.
+- Android debug build: [run 46913940858](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/46913940858) — all build and APK upload steps successful.
+- Android artifact: `BK-BusiCare-Android-debug`, artifact ID `15623597660`, archive size 4,451,370 bytes; expires 2026-12-16. Artifact SHA-256: `565c98a5af5f7ebd3b5e4afdbcaad52c554ced0313686335735488cc7f291dd5`.
 - Android workflow configures minSdk 26 (Android 8.0), compileSdk 36 and targetSdk 36. This is a build configuration, not proof of compatibility on every Android 8–16 device.
-- APK artifact: `BK-BusiCare-Android-debug`, artifact ID `15615771041`, GitHub artifact expiry 2026-12-16. APK archive size 4,448,124 bytes; extracted APK size 5,233,926 bytes. SHA-256: `aa4db68687b831f4e6e1ce92fac1310ee9131180ec25ba004797cf189e327527`.
-- Package identity verified from the build configuration: `com.bkbusicare.app`, app label `BK-BusiCare One`.
-- This is a debug APK. No signed release APK/AAB has been produced, and no Android physical-device/emulator acceptance test has been recorded.
-- Dashboard quick-access navigation was corrected for AI Tools, Marketing, Freelancing, E-commerce and Training, with a regression test. The remaining destinations are not all fully implemented product modules.
+- Content Planner now supports Add, Edit, Copy and Delete. Copy creates a new draft titled "Copy of …"; Cancel closes the edit form. Persistence remains browser localStorage, not cross-device cloud sync.
+- Latest code changes include regression assertions for Content Planner Edit/Copy. These are covered by the successful Web CI run above.
+- This is a debug APK. No signed release APK/AAB has been produced, and no physical-device/emulator acceptance test has been recorded.
 
-## Current Supabase observations (2026-12-02)
+## Current security observation
 
-- Project inspected: BK-BusiCare-One (`pdcpntalufiiilmpevnn`), status ACTIVE_HEALTHY.
-- 15 database migrations are recorded.
-- Active Edge Functions with gateway JWT verification: `manage-workspace-member` (v6), `create-workspace` (v6), `ai-content` (v11), `ai-assistant` (v9).
-- The deployed `ai-content` function verifies the caller, checks workspace membership, applies request-size/quota controls and returns draft-only content. Its code supports Gemini with OpenAI fallback, subject to configured server-side provider secrets. A successful authenticated end-to-end generation was not performed in this verification.
-- Supabase Advisor: Leaked Password Protection is DISABLED (one warning). Five INFO-level unused-index notices were reported: `ai_conversations_user_updated_idx`, `ai_messages_conversation_created_idx`, `ai_messages_user_id_idx`, `leads_created_by_idx`, `workspaces_created_by_idx`. No production schema or settings changes were made.
-- Available tools did not expose an authorized control to change the provider-level leaked-password setting. It remains an owner action in Supabase Authentication settings; do not represent it as enabled.
+- Supabase TEST project inspected: `rmnoiwzkhjwmgxwkfdzb`, ACTIVE_HEALTHY.
+- Latest Security Advisor still reports one WARN: `auth_leaked_password_protection` — Leaked Password Protection Disabled.
+- This is a Supabase Auth provider-level setting, not something safely fixed by a client-side code change or SQL migration. It remains an owner-controlled dashboard/plan action. No setting was changed.
+- No Production database, schema, or Auth settings were changed during this work.
 
 ## Product capability boundaries
 
 - Implemented foundations include authenticated workspace access, workspace-scoped Leads and Content CRUD, role-aware team management, Content Planner, AI draft UI and connected-account placeholders.
-- AI generation is not certified end-to-end until the owner-configured provider secret, a test user/workspace and a successful controlled request are verified.
-- Connected Accounts are not live OAuth integrations. Facebook, Instagram, TikTok, LinkedIn, YouTube, Meta Ads, Google Ads, Shopify, WhatsApp Business and Email remain unconnected until provider apps, scopes, redirect URIs, server callbacks and secure token storage are configured.
-- SEO Growth, Freelancing, Training, Projects and E-commerce pages contain placeholder/roadmap states; live store inventory, checkout, payment, order management and marketplace operations are not enabled.
-- Content Planner stores drafts/schedules only; it does not publish to social networks or execute ad campaigns.
-- No real Android device/emulator test, Android 8–16 compatibility matrix, accessibility acceptance, release signing, AAB generation, penetration test, backup/restore drill or production operations acceptance has been completed.
-- Do not load real customer data, enable payment, publish social content or spend advertising budget until the relevant tests pass and the owner approves.
+- Projects & Tasks and SEO Growth workspaces exist in source with workspace scoping and RLS migrations, but live production migration/application and full authenticated E2E acceptance have not been completed.
+- SEO Growth is a manual metadata tracker only; it does not crawl sites, connect Google Search Console, or publish changes.
+- AI generation is not certified end-to-end until the owner-configured provider secret, test user/workspace and successful controlled request are verified. Do not incur paid API usage.
+- Connected Accounts are not live OAuth integrations. Social platforms, ads, Shopify, WhatsApp Business and Email remain unconnected until provider apps, scopes, redirect URIs, secure callbacks and token storage are configured.
+- Freelancing, Training and E-commerce remain placeholder/roadmap areas; live checkout, payment, order management and marketplace operations are not enabled.
+- Content Planner stores drafts locally; it does not publish social content or execute ad campaigns.
+- No real Android device/emulator test, Android 8–16 compatibility matrix, release signing, AAB generation, penetration test, backup/restore drill or production operations acceptance has been completed.
 
 ## Remaining release gates
 
-1. **Device QA:** install and test the APK on representative Android 8.0–16 devices/emulators; verify login, navigation, forms, offline/online behavior, app resume, storage and crash-free operation.
+1. **Device QA:** install and test on representative Android 8.0–16 devices/emulators; verify login, navigation, forms, offline/online behavior, app resume, storage and crash-free operation.
 2. **Auth and tenancy:** verify signup, email delivery, login, logout, password recovery, workspace creation and two-user/two-workspace RLS/role isolation with controlled test accounts.
-3. **AI provider:** verify server-side provider secrets, successful authenticated AI draft generation, quota handling and failure paths without exposing secrets.
-4. **Integrations:** complete owner-managed OAuth app registration, redirect URLs, scopes, callbacks, token encryption and provider-specific acceptance tests. Keep all external actions behind explicit user approval.
+3. **AI provider:** verify owner-managed server-side provider configuration, successful authenticated draft generation, quota handling and failure paths without exposing secrets or incurring unapproved charges.
+4. **Integrations:** complete owner-managed OAuth app registration, redirect URLs, scopes, callbacks, token encryption and provider-specific acceptance tests. Keep external actions behind explicit user approval.
 5. **Security:** owner must resolve the leaked-password protection warning if eligible; perform authorization tests, secret review, rate-limit tests and independent security review.
 6. **Release engineering:** configure protected release signing, produce signed APK and AAB, verify package/version/signature, and test upgrade/rollback behavior.
 7. **Operations and approval:** complete monitoring, backup/restore, retention, privacy, accessibility and performance checks. Merge PR #38 and publish only after explicit owner approval.
