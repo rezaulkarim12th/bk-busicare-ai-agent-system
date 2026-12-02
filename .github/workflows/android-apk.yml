@@ -193,3 +193,5 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+
+# CI retry trigger: rerun the Android 16 emulator install/launch smoke test after runner hardening.
