@@ -8,11 +8,11 @@ Last verified: 2026-12-02
 
 - Repository: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system
 - Working branch: `feature/central-account-hub-foundation`
-- Current branch head at report update: `4dcc3d8e10a1d9f586c18a18b4d091a164e53c76` (documentation-only update)
+- Current branch head at report update: `3e4b4ab5e6648853fb60406851220be5d00ca21b` (documentation-only update)
 - Draft pull request: [#38](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/pull/38). It remains open, Draft and unmerged; mergeable status was true at last check.
 - Web CI: [run 46913922639](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/46913922639) — build job successful; deploy skipped on the feature branch.
 - Android debug build: [run 46913940858](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/46913940858) — all build and APK upload steps successful.
-- Android artifact: `BK-BusiCare-Android-debug`, artifact ID `15623597660`, archive size 4,451,370 bytes; expires 2026-12-16. Artifact SHA-256: `565c98a5af5f7ebd3b5e4afdbcaad52c554ced0313686335735488cc7f291dd5`.
+- Latest Android artifact: `BK-BusiCare-Android-debug`, artifact ID `15623544428`, archive size 4,451,370 bytes; expires 2026-12-16. ZIP integrity test passed; it contains `app-debug.apk` (5,237,770 bytes). Artifact SHA-256: `945062189d2638362c3ab974a4506321f9e020a4e0b40a1b0a44e5c2fa9f1413`.
 - Android workflow configures minSdk 26 (Android 8.0), compileSdk 36 and targetSdk 36. This is a build configuration, not proof of compatibility on every Android 8–16 device.
 - Content Planner now supports Add, Edit, Copy and Delete. Copy creates a new draft titled "Copy of …"; Cancel closes the edit form. Persistence remains browser localStorage, not cross-device cloud sync.
 - Latest code changes include regression assertions for Content Planner Edit/Copy. These are covered by the successful Web CI run above.
@@ -25,6 +25,7 @@ Last verified: 2026-12-02
 - **Owner instruction (2026-12-02): keep this warning remediation on hold.** Do not enable, disable, alter plan, or attempt a workaround for this setting until the owner explicitly reopens the task.
 - This is a Supabase Auth provider-level setting, not something safely fixed by a client-side code change or SQL migration. The warning is intentionally deferred and remains visible in Security Advisor. No setting was changed.
 - Read-only TEST database inspection confirmed `projects`, `project_tasks` and `seo_pages` exist with RLS enabled; each has four policies covering SELECT, INSERT, UPDATE and DELETE. This verifies schema/policy presence only, not real multi-user authorization behavior.
+- Latest Android build run [46916534982](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/46916534982) completed successfully for commit `4dcc3d8e10a1d9f586c18a18b4d091a164e53c76`. The latest documentation-only commit does not yet have a separate CI run.
 - No Production database, schema, or Auth settings were changed during this work.
 
 ## Product capability boundaries
