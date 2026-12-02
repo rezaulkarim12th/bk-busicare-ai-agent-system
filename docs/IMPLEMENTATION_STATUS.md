@@ -8,7 +8,7 @@ Last verified: 2026-12-02
 
 - Repository: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system
 - Working branch: `feature/central-account-hub-foundation`
-- Current branch head at report update: `9e355bdb0e5329cf678f4f08eaac1fd55238da9a` (documentation-only update)
+- Current branch head at report update: `4dcc3d8e10a1d9f586c18a18b4d091a164e53c76` (documentation-only update)
 - Draft pull request: [#38](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/pull/38). It remains open, Draft and unmerged; mergeable status was true at last check.
 - Web CI: [run 46913922639](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/46913922639) — build job successful; deploy skipped on the feature branch.
 - Android debug build: [run 46913940858](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/46913940858) — all build and APK upload steps successful.
@@ -24,6 +24,7 @@ Last verified: 2026-12-02
 - Latest Security Advisor still reports one WARN: `auth_leaked_password_protection` — Leaked Password Protection Disabled.
 - **Owner instruction (2026-12-02): keep this warning remediation on hold.** Do not enable, disable, alter plan, or attempt a workaround for this setting until the owner explicitly reopens the task.
 - This is a Supabase Auth provider-level setting, not something safely fixed by a client-side code change or SQL migration. The warning is intentionally deferred and remains visible in Security Advisor. No setting was changed.
+- Read-only TEST database inspection confirmed `projects`, `project_tasks` and `seo_pages` exist with RLS enabled; each has four policies covering SELECT, INSERT, UPDATE and DELETE. This verifies schema/policy presence only, not real multi-user authorization behavior.
 - No Production database, schema, or Auth settings were changed during this work.
 
 ## Product capability boundaries
