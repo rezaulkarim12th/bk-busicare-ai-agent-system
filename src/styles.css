@@ -1026,3 +1026,18 @@ header{border-bottom:1px solid var(--line)}.eyebrow{color:#88734e}h1,h2,h3{color
 #bk-secure-gate .busicare-account-card button{margin-top:auto!important;background:linear-gradient(135deg,#f4e2b1,#d0a650)!important;color:#102542!important;border:1px solid #c9a24f!important}
 #bk-secure-gate .busicare-account-card button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:600px){#bk-secure-gate .busicare-account-grid{grid-template-columns:1fr}#bk-secure-gate .busicare-account-card{padding:14px}}
+
+
+/* Approved BK-BusiCare One dashboard direction: navy, gold and ivory. */
+.workspace-hub{margin:24px 0 28px}
+.workspace-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.workspace-tile{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;min-height:166px;padding:17px 15px;border:1px solid #e5d9bd;border-radius:15px;background:linear-gradient(155deg,#fff 0%,#fbf7ed 100%);color:#102542;text-align:left;font:inherit;cursor:pointer;box-shadow:0 6px 18px #1025420b;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.workspace-tile:hover{transform:translateY(-3px);border-color:#c9a24f;box-shadow:0 12px 24px #10254216}
+.workspace-tile:focus-visible{outline:3px solid #c9a24f;outline-offset:3px}
+.workspace-symbol{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:linear-gradient(145deg,#f7e7bd,#d3aa54);color:#102542;font-size:21px;font-weight:800}
+.workspace-tile b{font-size:14px;color:#102542}
+.workspace-tile small{font-size:10px;line-height:1.5;color:#68788d}
+.workspace-open{margin-top:auto;font-size:10px;font-weight:800;color:#936c26}
+@media(max-width:1050px){.workspace-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.workspace-tile{min-height:145px;padding:13px 12px}.workspace-tile b{font-size:13px}.workspace-tile small{font-size:10px}}
+@media(max-width:360px){.workspace-grid{grid-template-columns:1fr}.workspace-tile{min-height:120px}}
