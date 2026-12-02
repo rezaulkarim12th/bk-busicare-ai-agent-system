@@ -44,3 +44,28 @@ test('settings page communicates verified build and outstanding production relea
   assert.match(source, /Leaked Password Protection remains disabled/);
   assert.match(source, /External publishing, messaging, payments and advertising spend remain disabled/);
 });
+
+
+test('Projects workspace has tenant-scoped project and task CRUD UI', async () => {
+  const portal = await readFile(new URL('../src/auth-portal.js', import.meta.url), 'utf8');
+  const module = await readFile(new URL('../src/projects-workspace.js', import.meta.url), 'utf8');
+  assert.match(portal, /mountProjectsWorkspace/);
+  assert.match(portal, /id="bk-projects-workspace"/);
+  assert.match(module, /from\('projects'\)/);
+  assert.match(module, /from\('project_tasks'\)/);
+  assert.match(module, /workspace_id:workspaceId/);
+  assert.match(module, /data-project-status/);
+  assert.match(module, /data-task-status/);
+  assert.match(module, /data-delete-project/);
+  assert.match(module, /data-delete-task/);
+});
+
+test('Projects and Tasks migration enforces workspace membership, roles and tenant identity', async () => {
+  const migration = await readFile(new URL('../supabase/migrations/20261202090000_projects_tasks_workspace_module.sql', import.meta.url), 'utf8');
+  assert.match(migration, /alter table public\.projects enable row level security/);
+  assert.match(migration, /alter table public\.project_tasks enable row level security/);
+  assert.match(migration, /private\.is_workspace_member\(workspace_id\)/);
+  assert.match(migration, /private\.has_workspace_role\(workspace_id, array\['owner','admin','member'\]\)/);
+  assert.match(migration, /foreign key \(project_id, workspace_id\)/);
+  assert.match(migration, /guard_tenant_record_identity/);
+});
