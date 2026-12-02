@@ -1014,3 +1014,51 @@ header{border-bottom:1px solid var(--line)}.eyebrow{color:#88734e}h1,h2,h3{color
 .text-btn{color:#985b50}.empty-panel{background:#fbfaf6;border-color:#dcded2}footer{border-top:1px solid var(--line);color:#85877c}
 :focus-visible{outline:3px solid #a98753;outline-offset:2px}
 @media(max-width:700px){.sidebar{background:linear-gradient(180deg,#123a2b,#174b38)!important}.sidebar .nav.active{background:#e9e2d2!important;color:#183d2d!important;border-color:#d5c7a9!important}.sidebar .nav.active span{background:#174b38!important;color:#f3eee2!important}.welcome{border-radius:14px}}
+
+
+/* AI Agent Automation menu and module overview */
+.agent-welcome{margin-bottom:18px}
+.agent-module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
+.agent-module-card{scroll-margin-top:18px;background:#fff;border:1px solid #e7e1d5;border-radius:14px;padding:18px;box-shadow:0 6px 20px #172c4409;min-width:0}
+.agent-module-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.agent-module-number{font-size:11px;font-weight:800;letter-spacing:1px;color:#a47b2d;background:#fbf4e3;border:1px solid #efdfb7;border-radius:7px;padding:5px 8px}
+.agent-module-card h3{font-size:15px;margin:0 0 7px}
+.agent-module-card p{font-size:12px;line-height:1.65;color:#687587;margin:0 0 12px}
+.agent-module-card>small{display:block;color:#9a7b43;font-size:10px;font-weight:700}
+@media(max-width:600px){.agent-module-grid{grid-template-columns:1fr}.agent-module-card{padding:15px}}
+
+
+/* Business Services: Digital Marketing, Paid Ads, SEO and E-commerce */
+.business-services-welcome{margin-bottom:18px}
+.business-service-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:18px 0}
+.business-service-card{position:relative;min-width:0;background:#fff;border:1px solid #e7e1d5;border-radius:15px;padding:20px;box-shadow:0 6px 20px #172c4409;scroll-margin-top:18px}
+.business-service-index{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#fbf4e3;border:1px solid #efdfb7;color:#9b742d;font-size:11px;font-weight:800;margin-bottom:12px}
+.business-service-card h3{font-size:17px;margin:0 0 8px}
+.business-service-card p{font-size:12px;line-height:1.65;color:#687587;min-height:42px;margin:0 0 10px}
+.business-service-card ul{padding-left:18px;margin:10px 0 16px}
+.business-service-card li{font-size:11px;line-height:1.8;color:#526174}
+@media(max-width:600px){.business-service-grid{grid-template-columns:1fr}.business-service-card{padding:16px}.business-service-card p{min-height:0}}
+
+
+/* Secure workspace Business Services cards */
+#bk-secure-gate .busicare-service-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0;
+}
+#bk-secure-gate .busicare-service-card{
+  min-width:0;padding:18px;border:1px solid #e5dfd2;border-radius:16px;
+  background:linear-gradient(155deg,#fff,#faf8f1);box-shadow:0 6px 18px #102a4c0c;
+}
+#bk-secure-gate .busicare-service-card>small{
+  display:inline-block;color:#987333;font-size:10px;font-weight:800;letter-spacing:1px;
+}
+#bk-secure-gate .busicare-service-card h3{margin:9px 0 7px;color:#102a4c;font-size:17px}
+#bk-secure-gate .busicare-service-card p{color:#657286;font-size:13px;line-height:1.55}
+#bk-secure-gate .busicare-service-card ul{padding-left:19px;color:#43536a;font-size:12px;line-height:1.9}
+#bk-secure-gate .busicare-service-status{
+  display:inline-block;padding:6px 9px;border-radius:8px;background:#f5edda;color:#80622d;
+  font-size:10px;font-weight:800;
+}
+@media(max-width:600px){
+  #bk-secure-gate .busicare-service-grid{grid-template-columns:1fr;gap:11px}
+  #bk-secure-gate .busicare-service-card{padding:15px}
+}
