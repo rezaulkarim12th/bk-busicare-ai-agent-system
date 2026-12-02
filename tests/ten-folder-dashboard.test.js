@@ -22,3 +22,15 @@ test('dashboard preserves authenticated data workflows and workspace security', 
   assert.match(source, /data-page="Leads"/);
   assert.match(source, /data-page="Team"/);
 });
+
+test('home quick-access categories navigate through the authenticated folder router', async () => {
+  const source = await readFile(new URL('../src/auth-portal.js', import.meta.url), 'utf8');
+  const quickAccess = ['AI Tools', 'Marketing', 'Freelancing', 'E-commerce', 'Training'];
+  for (const folder of quickAccess) {
+    assert.ok(source.includes('data-folder="' + folder + '"'), 'missing quick-access route: ' + folder);
+    assert.ok(source.includes("['" + folder + "'"), 'missing folder destination: ' + folder);
+  }
+  assert.match(source, /querySelectorAll\('\[data-folder\]'\)/);
+  assert.match(source, /page=b\.dataset\.folder/);
+  assert.match(source, /portalView\(\);\s*bindDataActions\(\);/);
+});
