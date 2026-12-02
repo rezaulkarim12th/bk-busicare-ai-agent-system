@@ -1038,3 +1038,27 @@ header{border-bottom:1px solid var(--line)}.eyebrow{color:#88734e}h1,h2,h3{color
 .business-service-card ul{padding-left:18px;margin:10px 0 16px}
 .business-service-card li{font-size:11px;line-height:1.8;color:#526174}
 @media(max-width:600px){.business-service-grid{grid-template-columns:1fr}.business-service-card{padding:16px}.business-service-card p{min-height:0}}
+
+
+/* Secure workspace Business Services cards */
+#bk-secure-gate .busicare-service-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0;
+}
+#bk-secure-gate .busicare-service-card{
+  min-width:0;padding:18px;border:1px solid #e5dfd2;border-radius:16px;
+  background:linear-gradient(155deg,#fff,#faf8f1);box-shadow:0 6px 18px #102a4c0c;
+}
+#bk-secure-gate .busicare-service-card>small{
+  display:inline-block;color:#987333;font-size:10px;font-weight:800;letter-spacing:1px;
+}
+#bk-secure-gate .busicare-service-card h3{margin:9px 0 7px;color:#102a4c;font-size:17px}
+#bk-secure-gate .busicare-service-card p{color:#657286;font-size:13px;line-height:1.55}
+#bk-secure-gate .busicare-service-card ul{padding-left:19px;color:#43536a;font-size:12px;line-height:1.9}
+#bk-secure-gate .busicare-service-status{
+  display:inline-block;padding:6px 9px;border-radius:8px;background:#f5edda;color:#80622d;
+  font-size:10px;font-weight:800;
+}
+@media(max-width:600px){
+  #bk-secure-gate .busicare-service-grid{grid-template-columns:1fr;gap:11px}
+  #bk-secure-gate .busicare-service-card{padding:15px}
+}
