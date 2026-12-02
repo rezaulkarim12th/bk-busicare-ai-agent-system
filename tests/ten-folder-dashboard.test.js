@@ -34,3 +34,13 @@ test('home quick-access categories navigate through the authenticated folder rou
   assert.match(source, /page=b\.dataset\.folder/);
   assert.match(source, /portalView\(\);\s*bindDataActions\(\);/);
 });
+
+test('settings page communicates verified build and outstanding production release gates', async () => {
+  const source = await readFile(new URL('../src/auth-portal.js', import.meta.url), 'utf8');
+  assert.match(source, /Workspace Settings & Release Readiness/);
+  assert.match(source, /Latest Android debug build and web CI completed successfully/);
+  assert.match(source, /Device QA, release signing and Play Store AAB are not complete/);
+  assert.match(source, /OAuth apps, scopes, redirect URLs and secure callbacks are required/);
+  assert.match(source, /Leaked Password Protection remains disabled/);
+  assert.match(source, /External publishing, messaging, payments and advertising spend remain disabled/);
+});
