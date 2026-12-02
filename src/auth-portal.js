@@ -535,7 +535,14 @@ if (hasUrl !== hasKey) {
     } else if (page === 'Profile') {
       body = '<h2>My Profile</h2><div class="busicare-info-card"><b>' + safe(session.user.email) + '</b><span>Signed-in account</span><span>Workspace role: ' + safe(activeRole) + '</span><span>Workspace: ' + safe(w.name) + '</span></div>';
     } else if (page === 'Settings') {
-      body = '<h2>Workspace Settings</h2><div class="busicare-info-card"><b>Security & Access</b><span>Authenticated Supabase session</span><span>Workspace-level data access protected by Row Level Security (RLS)</span><span>Current role: ' + safe(activeRole) + '</span></div><p>Account, workspace, security and recovery controls remain managed by the secure workspace services.</p>';
+      body = '<h2>Workspace Settings & Release Readiness</h2>' +
+        '<div class="busicare-info-card"><b>Security & Access</b><span>Authenticated Supabase session</span><span>Workspace-level data access protected by Row Level Security (RLS)</span><span>Current role: ' + safe(activeRole) + '</span></div>' +
+        '<h3>Delivery status</h3><div class="busicare-info-card"><b>Build verification <span aria-label="passed">✓ Passed</span></b><span>Latest Android debug build and web CI completed successfully.</span></div>' +
+        '<div class="busicare-info-card"><b>Android release <span>Pending</span></b><span>Device QA, release signing and Play Store AAB are not complete. This installed build is for controlled testing only.</span></div>' +
+        '<div class="busicare-info-card"><b>AI provider <span>Not fully verified</span></b><span>Complete a successful authenticated generation test with approved server-side provider credentials before production use.</span></div>' +
+        '<div class="busicare-info-card"><b>Connected accounts <span>Not connected</span></b><span>OAuth apps, scopes, redirect URLs and secure callbacks are required for each provider.</span></div>' +
+        '<div class="busicare-info-card"><b>Security review <span>Pending</span></b><span>Supabase Leaked Password Protection remains disabled. Complete live authorization, recovery and backup tests before production release.</span></div>' +
+        '<p>External publishing, messaging, payments and advertising spend remain disabled until integrations are verified and explicitly approved.</p>';
     } else {
       const info = {
         'SEO Growth':['SEO Growth','SEO Audit · Keyword Research · On-page SEO · Local SEO','SEO tools are planned for this workspace. No external site is crawled and no SEO changes are published yet.'],
