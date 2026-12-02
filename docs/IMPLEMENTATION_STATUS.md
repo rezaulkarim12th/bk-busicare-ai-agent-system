@@ -8,7 +8,7 @@ Last verified: 2026-12-02
 
 - Repository: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system
 - Working branch: `feature/central-account-hub-foundation`
-- Current verified code head: `687b8a35928e5ab3b4e55bc840dbc15932152bfa`
+- Current branch head at report update: `9e355bdb0e5329cf678f4f08eaac1fd55238da9a` (documentation-only update)
 - Draft pull request: [#38](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/pull/38). It remains open, Draft and unmerged; mergeable status was true at last check.
 - Web CI: [run 46913922639](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/46913922639) — build job successful; deploy skipped on the feature branch.
 - Android debug build: [run 46913940858](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/46913940858) — all build and APK upload steps successful.
@@ -22,7 +22,8 @@ Last verified: 2026-12-02
 
 - Supabase TEST project inspected: `rmnoiwzkhjwmgxwkfdzb`, ACTIVE_HEALTHY.
 - Latest Security Advisor still reports one WARN: `auth_leaked_password_protection` — Leaked Password Protection Disabled.
-- This is a Supabase Auth provider-level setting, not something safely fixed by a client-side code change or SQL migration. It remains an owner-controlled dashboard/plan action. No setting was changed.
+- **Owner instruction (2026-12-02): keep this warning remediation on hold.** Do not enable, disable, alter plan, or attempt a workaround for this setting until the owner explicitly reopens the task.
+- This is a Supabase Auth provider-level setting, not something safely fixed by a client-side code change or SQL migration. The warning is intentionally deferred and remains visible in Security Advisor. No setting was changed.
 - No Production database, schema, or Auth settings were changed during this work.
 
 ## Product capability boundaries
@@ -42,7 +43,7 @@ Last verified: 2026-12-02
 2. **Auth and tenancy:** verify signup, email delivery, login, logout, password recovery, workspace creation and two-user/two-workspace RLS/role isolation with controlled test accounts.
 3. **AI provider:** verify owner-managed server-side provider configuration, successful authenticated draft generation, quota handling and failure paths without exposing secrets or incurring unapproved charges.
 4. **Integrations:** complete owner-managed OAuth app registration, redirect URLs, scopes, callbacks, token encryption and provider-specific acceptance tests. Keep external actions behind explicit user approval.
-5. **Security:** owner must resolve the leaked-password protection warning if eligible; perform authorization tests, secret review, rate-limit tests and independent security review.
+5. **Security:** leaked-password protection remediation is explicitly **ON HOLD per owner instruction**; leave the setting unchanged. Continue only independent authorization tests, secret review, rate-limit tests and security review that do not alter this setting.
 6. **Release engineering:** configure protected release signing, produce signed APK and AAB, verify package/version/signature, and test upgrade/rollback behavior.
 7. **Operations and approval:** complete monitoring, backup/restore, retention, privacy, accessibility and performance checks. Merge PR #38 and publish only after explicit owner approval.
 
