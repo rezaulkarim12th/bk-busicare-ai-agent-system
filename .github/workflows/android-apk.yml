@@ -138,49 +138,7 @@ jobs:
           profile: pixel_2
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data -memory 4096 -camera-back none -camera-front none
           script: |
-            set -euo pipefail
-            # Android 16 emulator images can report boot-complete before Package Manager
-            # is ready. Wait for the package service, then retry transient ADB failures.
-            ready=0
-            for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
-              adb wait-for-device
-              if adb shell pm list packages >/dev/null 2>&1; then
-                ready=1
-                break
-              fi
-              echo "Package Manager not ready (attempt ${attempt}/12); waiting..."
-              sleep 10
-            done
-            if [ "$ready" -ne 1 ]; then
-              adb logcat -d -t 5000 > /tmp/busicare-android16-logcat.txt || true
-              echo "Android Package Manager did not become ready."
-              exit 1
-            fi
-            installed=0
-            for attempt in 1 2 3; do
-              if adb install -r android/app/build/outputs/apk/debug/app-debug.apk; then
-                installed=1
-                break
-              fi
-              echo "APK install failed (attempt ${attempt}/3); reconnecting ADB..."
-              adb reconnect device || true
-              sleep 10
-            done
-            if [ "$installed" -ne 1 ]; then
-              adb logcat -d -t 5000 > /tmp/busicare-android16-logcat.txt || true
-              exit 1
-            fi
-            adb shell monkey -p com.bkbusicare.app 1
-            sleep 15
-            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -q 'com.bkbusicare.app'
-            adb logcat -d -t 5000 > /tmp/busicare-android16-logcat.txt
-            if grep -A6 -B2 'FATAL EXCEPTION' /tmp/busicare-android16-logcat.txt | grep -q 'com.bkbusicare.app'; then
-              echo 'BK-BusiCare One crashed during Android 16 launch.'
-              exit 1
-            fi
-            adb shell screencap -p /sdcard/busicare-android16-home.png
-            adb pull /sdcard/busicare-android16-home.png /tmp/busicare-android16-home.png
-            echo 'Android 16 emulator install, foreground launch and crash smoke test passed.'
+            bash -c 'set -euo pipefail; ready=0; for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do adb wait-for-device; if adb shell pm list packages >/dev/null 2>&1; then ready=1; break; fi; echo "Package Manager not ready; waiting..."; sleep 10; done; if [ "$ready" -ne 1 ]; then adb logcat -d -t 5000 > /tmp/busicare-android16-logcat.txt || true; echo "Android Package Manager did not become ready."; exit 1; fi; installed=0; for attempt in 1 2 3; do if adb install --no-streaming -r android/app/build/outputs/apk/debug/app-debug.apk; then installed=1; break; fi; echo "APK install failed; reconnecting ADB..."; adb reconnect device || true; sleep 10; done; if [ "$installed" -ne 1 ]; then adb logcat -d -t 5000 > /tmp/busicare-android16-logcat.txt || true; exit 1; fi; adb shell monkey -p com.bkbusicare.app 1; sleep 15; adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | grep -q "com.bkbusicare.app"; adb logcat -d -t 5000 > /tmp/busicare-android16-logcat.txt; if grep -A6 -B2 "FATAL EXCEPTION" /tmp/busicare-android16-logcat.txt | grep -q "com.bkbusicare.app"; then echo "BK-BusiCare One crashed during Android 16 launch."; exit 1; fi; adb shell screencap -p /sdcard/busicare-android16-home.png; adb pull /sdcard/busicare-android16-home.png /tmp/busicare-android16-home.png; echo "Android 16 emulator install, foreground launch and crash smoke test passed."'
 
       - name: Upload Android 16 emulator evidence
         if: always()
