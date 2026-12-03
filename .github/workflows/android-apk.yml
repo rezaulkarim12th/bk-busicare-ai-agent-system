@@ -146,7 +146,7 @@ jobs:
           disable-spellchecker: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data -memory 2048 -cores 2 -camera-back none -camera-front none
           script: |
-            timeout 360s bash -c '
+            cat > /tmp/busicare-android16-smoke.sh <<'SMOKE'
             set -Eeuo pipefail
             mkdir -p /tmp
             capture_diagnostics() {
@@ -210,7 +210,8 @@ jobs:
               echo "WARNING: screenshot evidence unavailable; process, activity and crash checks passed."
             fi
             echo "Android 16 emulator install, process launch, activity and crash smoke test passed."
-            '
+            SMOKE
+            timeout 360s bash /tmp/busicare-android16-smoke.sh
 
       - name: Upload Android 16 emulator evidence
         if: always()
