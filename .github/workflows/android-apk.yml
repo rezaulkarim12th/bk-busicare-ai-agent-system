@@ -41,7 +41,7 @@ jobs:
   build-android:
     name: Build BK-BusiCare Android APK
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 25
     env:
       ANDROID_I_WANT_MY_TCG: 'yes'
     steps:
@@ -142,11 +142,11 @@ jobs:
           profile: pixel_2
           cores: 2
           ram-size: 2048M
-          emulator-boot-timeout: 900
+          emulator-boot-timeout: 480
           disable-spellchecker: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data -memory 2048 -cores 2 -camera-back none -camera-front none
           script: |
-            bash -c '
+            timeout 360s bash -c '
             set -Eeuo pipefail
             mkdir -p /tmp
             capture_diagnostics() {
