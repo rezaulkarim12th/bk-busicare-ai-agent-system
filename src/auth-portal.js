@@ -1,4 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
+import { mountProjectsWorkspace } from './projects-workspace.js';
+import { mountSeoWorkspace } from './seo-workspace.js';
 
 const url = import.meta.env.VITE_SUPABASE_URL?.trim();
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
@@ -296,7 +298,7 @@ if (hasUrl !== hasKey) {
   #bk-secure-gate .busicare-home-hero h2{color:#fff!important;font-size:clamp(22px,4vw,30px)!important;margin:7px 0!important}
   #bk-secure-gate .busicare-home-hero p{color:#e0e8f0;margin:0 0 13px;font-size:13px}
   #bk-secure-gate .busicare-home-tags{display:flex;flex-wrap:wrap;gap:7px}
-  #bk-secure-gate .busicare-home-tags span{padding:5px 9px;border:1px solid #e6c87866;border-radius:30px;background:#ffffff12;color:#f5dfaa;font-size:10px;letter-spacing:0}
+  #bk-secure-gate .busicare-home-tags button{padding:6px 11px!important;border:1px solid #e6c87866!important;border-radius:30px!important;background:#ffffff12!important;color:#f5dfaa!important;font-size:11px!important;letter-spacing:0;min-height:34px!important;cursor:pointer}#bk-secure-gate .busicare-home-tags button:focus-visible{outline:2px solid #f5dfaa;outline-offset:2px}#bk-secure-gate .busicare-home-tags button:hover{background:#ffffff24!important}
   #bk-secure-gate .busicare-home-mark{align-self:center;color:#f3d78b55;font-size:clamp(42px,8vw,72px);font-weight:900;letter-spacing:-7px}
   #bk-secure-gate .busicare-folder-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
   #bk-secure-gate .busicare-folder-card{position:relative;display:flex!important;align-items:center!important;gap:12px!important;min-width:0!important;min-height:94px!important;margin:0!important;padding:13px!important;text-align:left!important;border:1px solid #e7e0d3!important;border-radius:17px!important;background:linear-gradient(145deg,#fff,#fbf8f0)!important;color:#142943!important;box-shadow:0 5px 14px #10254212!important;transition:transform .16s ease,box-shadow .16s ease}
@@ -497,13 +499,14 @@ if (hasUrl !== hasKey) {
       ['Training','⌂','Courses · Live Class · Skills','Training'],
       ['Projects','▤','Plan · Tasks · Progress','Projects'],
       ['E-commerce','▧','Store · Products · Orders','E-commerce'],
+      ['Connected Accounts','◎','Social · Ads · Store · Support','Connected Accounts'],
       ['Team','♙','Members · Roles · Work','Team'],
       ['Profile','◎','Account · Workspace','Profile'],
       ['Settings','⚙','Security · Backup · Help','Settings']
     ];
     let body = '';
     if (page === 'Dashboard') {
-      body = '<section class="busicare-home-hero"><div><span>WELCOME TO ONE</span><h2>Grow your business with AI</h2><p>Your business and career workspace</p><div class="busicare-home-tags"><span>AI</span><span>Marketing</span><span>Freelancing</span><span>E-commerce</span><span>Training</span></div></div><div class="busicare-home-mark">BK</div></section>' +
+      body = '<section class="busicare-home-hero"><div><span>WELCOME TO ONE</span><h2>Grow your business with AI</h2><p>Your business and career workspace</p><div class="busicare-home-tags" aria-label="Quick access categories"><button type="button" data-folder="AI Tools">AI</button><button type="button" data-folder="Marketing">Marketing</button><button type="button" data-folder="Freelancing">Freelancing</button><button type="button" data-folder="E-commerce">E-commerce</button><button type="button" data-folder="Training">Training</button></div></div><div class="busicare-home-mark">BK</div></section>' +
         '<div class="busicare-folder-grid" aria-label="Workspace folders">' + folderItems.map(([name,icon,description,route]) => '<button type="button" class="busicare-folder-card" data-folder="' + safe(route) + '"><span class="busicare-folder-icon">' + icon + '</span><span class="busicare-folder-copy"><b>' + safe(name) + '</b><small>' + safe(description) + '</small></span><span class="busicare-folder-arrow" aria-hidden="true">›</span></button>').join('') + '</div>' +
         '<div class="busicare-home-note"><b>Workspace Overview</b><span>' + leads.length + ' leads · ' + contentItems.length + ' content items · ' + safe(activeRole) + ' access</span></div>';
     } else if (page === 'Leads') {
@@ -515,12 +518,37 @@ if (hasUrl !== hasKey) {
         '<div class="busicare-data-table"><table><thead><tr><th>Title</th><th>Platform</th><th>Schedule</th><th>Status</th><th>Actions</th></tr></thead><tbody>' + contentRows() + '</tbody></table></div>';
     } else if (page === 'AI Content Studio' || page === 'AI Tools') {
       body = '<h2>AI Content Studio</h2><p>Only authenticated workspace members can create drafts. AI does not publish posts or send messages to anyone.</p>' + (activeRole==='viewer'?'<p>Read-only access</p>':'<form id="ai-content-form" class="busicare-secure-form"><label>Topic *<input name="topic" maxlength="500" required></label><label>Platform<select name="platform"><option>Facebook</option><option>Instagram</option><option>TikTok</option><option>LinkedIn</option><option>YouTube</option></select></label><label>Audience<input name="audience" maxlength="240" value="General audience"></label><label>Objective<input name="objective" maxlength="240" value="Useful, accurate engagement"></label><label class="busicare-form-wide">Offer / verified facts<textarea name="offer" maxlength="300"></textarea></label><button>Generate AI draft</button></form>') + '<label class="busicare-output-label">Generated draft<textarea id="ai-draft-output" rows="12" readonly>' + safe(aiDraft?.text || '') + '</textarea></label>' + (activeRole==='viewer'?'':button('Save draft to Content Planner','save-ai-draft','' + (aiDraft?'':' disabled'))) + '<p>AI output is a draft. Verify the information and obtain human approval before publishing.</p>';
+    } else if (page === 'Connected Accounts') {
+      const providers = [
+        ['Facebook','Social publishing & page insights','Social'],
+        ['Instagram','Professional account & media publishing','Social'],
+        ['TikTok','Video publishing & account insights','Social'],
+        ['LinkedIn','Page publishing & analytics','Social'],
+        ['YouTube','Video channel & publishing','Social'],
+        ['Meta Ads','Campaigns, audiences & reporting','Advertising'],
+        ['Google Ads','Campaigns, keywords & reporting','Advertising'],
+        ['Shopify','Products, orders & store operations','Commerce'],
+        ['WhatsApp Business','Customer conversations & support','Messaging'],
+        ['Email','Customer communication & notifications','Messaging']
+      ];
+      body = '<h2>Connected Accounts</h2><p>Connect your approved business accounts to manage them from one workspace. Connections are not active until each provider OAuth app, permissions and secure server callback are configured.</p><div class="busicare-account-grid">' + providers.map(([name,description,category]) => '<article class="busicare-account-card"><div><small>' + safe(category) + '</small><h3>' + safe(name) + '</h3><p>' + safe(description) + '</p></div><span class="busicare-account-status">Not connected</span><button type="button" data-account-connect="' + safe(name) + '"' + (activeRole==='viewer'?' disabled':'') + '>Connection setup</button></article>').join('') + '</div><div class="busicare-home-note"><b>Security</b><span>OAuth tokens must be encrypted and stored server-side. Never paste account passwords or API secrets into this app.</span></div><p data-account-note role="status"></p>';
     } else if (page === 'Team') {
       body = '<h2>Team & Collaboration</h2><p>Role: ' + safe(activeRole) + '</p>' + ((activeRole==='owner'||activeRole==='admin')?'<form id="invite-form" class="busicare-invite-form"><input name="email" type="email" required placeholder="Member email"><select name="role"><option value="member">Member</option><option value="viewer">Viewer</option>' + (activeRole==='owner'?'<option value="admin">Admin</option>':'') + '</select><button>Send invitation</button></form>':'') + '<div id="members">Loading members…</div>';
     } else if (page === 'Profile') {
       body = '<h2>My Profile</h2><div class="busicare-info-card"><b>' + safe(session.user.email) + '</b><span>Signed-in account</span><span>Workspace role: ' + safe(activeRole) + '</span><span>Workspace: ' + safe(w.name) + '</span></div>';
     } else if (page === 'Settings') {
-      body = '<h2>Workspace Settings</h2><div class="busicare-info-card"><b>Security & Access</b><span>Authenticated Supabase session</span><span>Workspace-level data access protected by Row Level Security (RLS)</span><span>Current role: ' + safe(activeRole) + '</span></div><p>Account, workspace, security and recovery controls remain managed by the secure workspace services.</p>';
+      body = '<h2>Workspace Settings & Release Readiness</h2>' +
+        '<div class="busicare-info-card"><b>Security & Access</b><span>Authenticated Supabase session</span><span>Workspace-level data access protected by Row Level Security (RLS)</span><span>Current role: ' + safe(activeRole) + '</span></div>' +
+        '<h3>Delivery status</h3><div class="busicare-info-card"><b>Build verification <span aria-label="passed">✓ Passed</span></b><span>Latest Android debug build and web CI completed successfully.</span></div>' +
+        '<div class="busicare-info-card"><b>Android release <span>Pending</span></b><span>Device QA, release signing and Play Store AAB are not complete. This installed build is for controlled testing only.</span></div>' +
+        '<div class="busicare-info-card"><b>AI provider <span>Not fully verified</span></b><span>Complete a successful authenticated generation test with approved server-side provider credentials before production use.</span></div>' +
+        '<div class="busicare-info-card"><b>Connected accounts <span>Not connected</span></b><span>OAuth apps, scopes, redirect URLs and secure callbacks are required for each provider.</span></div>' +
+        '<div class="busicare-info-card"><b>Security review <span>Pending</span></b><span>Supabase Leaked Password Protection remains disabled. Complete live authorization, recovery and backup tests before production release.</span></div>' +
+        '<p>External publishing, messaging, payments and advertising spend remain disabled until integrations are verified and explicitly approved.</p>';
+    } else if (page === 'SEO Growth') {
+      body = '<h2>SEO Growth</h2><section id="bk-seo-workspace">Loading SEO workspace…</section>';
+    } else if (page === 'Projects') {
+      body = '<h2>Projects & Tasks</h2><section id="bk-projects-workspace">Loading projects and tasks…</section>';
     } else {
       const info = {
         'SEO Growth':['SEO Growth','SEO Audit · Keyword Research · On-page SEO · Local SEO','SEO tools are planned for this workspace. No external site is crawled and no SEO changes are published yet.'],
@@ -565,7 +593,13 @@ if (hasUrl !== hasKey) {
       portalView();
       bindDataActions();
     });
+    root.querySelectorAll('[data-account-connect]').forEach(b => b.onclick = () => {
+      const message = root.querySelector('[data-account-note]');
+      if (message) message.textContent = b.dataset.accountConnect + ': OAuth setup is not configured yet. No account was connected.';
+    });
     if (page === 'Team') loadMembers();
+    if (page === 'SEO Growth') mountSeoWorkspace({ supabase, workspaceId: activeId, role: activeRole, host: root.querySelector('#bk-seo-workspace') }).catch(err => { const host = root.querySelector('#bk-seo-workspace'); if (host) host.textContent = err.message || 'Unable to load SEO records.'; });
+    if (page === 'Projects') mountProjectsWorkspace({ supabase, workspaceId: activeId, role: activeRole, host: root.querySelector('#bk-projects-workspace') }).catch(err => { const host = root.querySelector('#bk-projects-workspace'); if (host) host.textContent = err.message || 'Unable to load projects.'; });
     bindDataActions();
   }
   async function loadMembers() {

@@ -13,4 +13,15 @@ win:
     - target: portable
       arch:
         - x64
-  artifactName: BK-BusiCare-One-Windows-${version}.${ext}
+    - target: nsis
+      arch:
+        - x64
+  artifactName: BK-BusiCare-One-Windows-${version}-${arch}.${ext}
+nsis:
+  oneClick: true
+  perMachine: false
+  allowElevation: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: BK-BusiCare One
+  deleteAppDataOnUninstall: false
