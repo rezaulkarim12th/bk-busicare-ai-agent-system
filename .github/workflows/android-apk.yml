@@ -176,7 +176,7 @@ jobs:
             set -Eeuo pipefail
             adb wait-for-device
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-            LAUNCH_COMPONENT="$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER com.bkbusicare.app | tr -d '\\r' | tail -n 1)"
+            LAUNCH_COMPONENT="$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER com.bkbusicare.app | tr -d '\r' | tail -n 1)"
             test -n "$LAUNCH_COMPONENT"
             adb shell am start -W -n "$LAUNCH_COMPONENT"
             sleep 20
