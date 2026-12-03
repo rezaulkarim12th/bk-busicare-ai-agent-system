@@ -182,3 +182,20 @@ This section supersedes older CI/run references above where they conflict with t
 - Leaked Password Protection remains unchanged and on hold per owner instruction.
 - No Production schema/data/Auth changes, no external publishing, no payment activation, no ad spend, no PR merge and no Play Store publication.
 - Debug APK and unsigned/portable Windows artifacts are test deliverables only. They are not certified production releases.
+
+
+---
+
+## Verification update — 2026-12-03
+
+This update supersedes older workflow run references above where the same checks have newer evidence.
+
+- Branch head: `496404de0343a153b78a2f0227abfb96ac3cbed4`.
+- Web Build / GitHub Pages CI: [run 47062140600](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/47062140600) — **SUCCESS**.
+- Supabase disposable local migration and RLS CI: [run 47062147139](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/47062147139) — **SUCCESS**.
+- Android debug APK build and upload: [run 47062147174](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/47062147174) — build and upload steps **SUCCESS**; Android 16 emulator install/launch/crash smoke test was still **IN_PROGRESS** at the time of this update. Do not treat Android runtime as passed until the workflow completes successfully.
+- Android debug artifact: `BK-BusiCare-Android-debug`, artifact ID `15697905482`, ZIP size 4,451,366 bytes, SHA-256 `aa18c0d8685055e8de01158643b7bf36ffd92f3242b30277e6675611955c1931`; expires 2026-12-17. It is a debug artifact, not a signed release.
+- PR #38 remains Open, Draft and Unmerged. No Production changes, no release merge, no Play Store publication, no external publishing/payment/ad spend.
+- Leaked Password Protection remediation remains explicitly ON HOLD per owner instruction; no setting change was made.
+
+Remaining gates continue to include Android runtime/device acceptance, live Auth and two-user authorization E2E, owner-configured authenticated AI provider test without unapproved paid usage, Windows runtime acceptance, signed release APK/AAB, backup/restore, and owner release approval.
