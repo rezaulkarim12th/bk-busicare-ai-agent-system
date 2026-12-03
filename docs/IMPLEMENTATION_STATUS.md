@@ -199,3 +199,12 @@ This update supersedes older workflow run references above where the same checks
 - Leaked Password Protection remediation remains explicitly ON HOLD per owner instruction; no setting change was made.
 
 Remaining gates continue to include Android runtime/device acceptance, live Auth and two-user authorization E2E, owner-configured authenticated AI provider test without unapproved paid usage, Windows runtime acceptance, signed release APK/AAB, backup/restore, and owner release approval.
+
+
+### Follow-up CI attempt — 2026-12-03 08:04 UTC
+
+- The earlier Android run [47062147174](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/47062147174) was **cancelled** when the PR head changed; it did not produce a runtime test result.
+- The latest PR-head Android run [47062891592](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/47062891592) is **IN_PROGRESS**. APK build and upload have passed; Android 16 emulator install/launch/crash smoke test is still running.
+- Latest artifact for run 47062891592: `BK-BusiCare-Android-debug`, artifact ID `15698171069`, ZIP size 4,451,370 bytes, SHA-256 `9557f40e59486a9382d898c48d125e055a7d8af1299842f379c5c488e3605b88`; expires 2026-12-17.
+- Web CI [47062884086](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/47062884086) and Supabase local migration/RLS CI [47062891666](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/47062891666) passed for the documentation-updated head.
+- Android 16 runtime is not marked PASS until run 47062891592 completes successfully and its evidence step completes.
