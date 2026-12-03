@@ -58,6 +58,7 @@ test('repository AI function source matches the deployed provider fallback and r
   const source = await readFile(new URL('../supabase/functions/ai-content/index.ts', import.meta.url), 'utf8');
   assert.match(source, /GEMINI_API_KEY/);
   assert.match(source, /OPENAI_API_KEY/);
+  assert.ok(source.indexOf('if (openaiApiKey)') < source.indexOf('if (geminiApiKey)'), 'OpenAI must be attempted before the Gemini fallback');
   assert.match(source, /reserve_ai_content_generation_v2/);
   assert.match(source, /release_ai_content_generation_reservation/);
   assert.match(source, /generationSucceeded/);
