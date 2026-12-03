@@ -52,3 +52,24 @@ test('AI Content Studio saves and restores unfinished form drafts per workspace'
   assert.ok(source.includes('bkbusicare-ai-form-v1:'));
   assert.ok(source.includes('sessionStorage.removeItem(draftKey)'));
 });
+
+
+test('repository AI function source matches the deployed provider fallback and reservation lifecycle', async () => {
+  const source = await readFile(new URL('../supabase/functions/ai-content/index.ts', import.meta.url), 'utf8');
+  assert.match(source, /GEMINI_API_KEY/);
+  assert.match(source, /OPENAI_API_KEY/);
+  assert.match(source, /reserve_ai_content_generation_v2/);
+  assert.match(source, /release_ai_content_generation_reservation/);
+  assert.match(source, /generationSucceeded/);
+  assert.match(source, /published: false/);
+  assert.doesNotMatch(source, /functions\.invoke\(['"](?:publish|send-message)/i);
+});
+
+test('clean-install migrations include service-role-only AI quota reservation and release RPCs', async () => {
+  const migration = await readFile(new URL('../supabase/migrations/20261130042307_ai_content_usage_reservations.sql', import.meta.url), 'utf8');
+  assert.match(migration, /reserve_ai_content_generation_v2/);
+  assert.match(migration, /release_ai_content_generation_reservation/);
+  assert.match(migration, /revoke all on function public\.reserve_ai_content_generation_v2\(uuid\) from public, anon, authenticated/i);
+  assert.match(migration, /grant execute on function public\.reserve_ai_content_generation_v2\(uuid\) to service_role/i);
+  assert.match(migration, /set search_path = ''/i);
+});
