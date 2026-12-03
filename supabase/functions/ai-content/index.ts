@@ -122,6 +122,31 @@ Deno.serve(async (req: Request) => {
 
   let generationSucceeded = false;
   try {
+    if (openaiApiKey) {
+      try {
+        const openaiResponse = await fetch("https://api.openai.com/v1/responses", {
+          method: "POST",
+          headers: { "Authorization": `Bearer ${openaiApiKey}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ model: openaiModel, input: prompt, max_output_tokens: 1200, store: false }),
+          signal: AbortSignal.timeout(25_000),
+        });
+        const openaiResult = await openaiResponse.json().catch(() => ({}));
+        if (openaiResponse.ok) {
+          const output = Array.isArray(openaiResult.output) ? openaiResult.output : [];
+          const generatedText = output.flatMap((item: Record<string, unknown>) => item.type === "message" && Array.isArray(item.content) ? item.content : [])
+            .filter((item: Record<string, unknown>) => item.type === "output_text" && typeof item.text === "string")
+            .map((item: Record<string, unknown>) => item.text as string).join("\n").trim();
+          if (generatedText) {
+            generationSucceeded = true;
+            return json({ text: generatedText, provider: "openai", fallback_from: null, published: false }, 200, origin);
+          }
+        }
+        console.error("OpenAI backup request failed", { status: openaiResponse.status, requestId: openaiResponse.headers.get("x-request-id") });
+      } catch (error) {
+        console.error("OpenAI backup unavailable", error instanceof Error ? error.name : "unknown");
+      }
+    }
+
     if (geminiApiKey) {
       try {
         const geminiResponse = await fetch(
@@ -157,32 +182,7 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    if (openaiApiKey) {
-      try {
-        const openaiResponse = await fetch("https://api.openai.com/v1/responses", {
-          method: "POST",
-          headers: { "Authorization": `Bearer ${openaiApiKey}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ model: openaiModel, input: prompt, max_output_tokens: 1200, store: false }),
-          signal: AbortSignal.timeout(25_000),
-        });
-        const openaiResult = await openaiResponse.json().catch(() => ({}));
-        if (openaiResponse.ok) {
-          const output = Array.isArray(openaiResult.output) ? openaiResult.output : [];
-          const generatedText = output.flatMap((item: Record<string, unknown>) => item.type === "message" && Array.isArray(item.content) ? item.content : [])
-            .filter((item: Record<string, unknown>) => item.type === "output_text" && typeof item.text === "string")
-            .map((item: Record<string, unknown>) => item.text as string).join("\n").trim();
-          if (generatedText) {
-            generationSucceeded = true;
-            return json({ text: generatedText, provider: "openai", fallback_from: geminiApiKey ? "gemini" : null, published: false }, 200, origin);
-          }
-        }
-        console.error("OpenAI backup request failed", { status: openaiResponse.status, requestId: openaiResponse.headers.get("x-request-id") });
-      } catch (error) {
-        console.error("OpenAI backup unavailable", error instanceof Error ? error.name : "unknown");
-      }
-    }
-
-    return json({ code: "AI_PROVIDERS_UNAVAILABLE", error: "Gemini and OpenAI could not generate a draft. No draft was generated." }, 503, origin);
+    return json({ code: "AI_PROVIDERS_UNAVAILABLE", error: "Configured AI providers could not generate a draft. No draft was generated." }, 503, origin);
   } finally {
     if (!generationSucceeded) {
       const { error: releaseError } = await admin.rpc("release_ai_content_generation_reservation", {
