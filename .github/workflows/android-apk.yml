@@ -180,7 +180,7 @@ jobs:
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
             LAUNCH_OUTPUT="$(adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p com.bkbusicare.app 2>&1 | tr -d '\r')"
             printf '%s\n' "$LAUNCH_OUTPUT"
-            grep -q "Status: ok" <<< "$LAUNCH_OUTPUT"
+            printf '%s\n' "$LAUNCH_OUTPUT" | grep -q "Status: ok"
             sleep 20
             adb shell pidof com.bkbusicare.app >/dev/null
             adb shell dumpsys activity activities | grep -q com.bkbusicare.app
