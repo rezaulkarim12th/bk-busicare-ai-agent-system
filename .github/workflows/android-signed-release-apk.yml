@@ -1,0 +1,150 @@
+name: Android Signed Release APK
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/android-signed-release-apk.yml'
+      - 'capacitor.config.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'vite.config.js'
+
+permissions:
+  contents: read
+
+jobs:
+  release-apk:
+    name: Build and verify signed Android release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 16 SDK
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+          yes | sdkmanager --licenses
+
+      - name: Validate signing secrets and create temporary keystore
+        env:
+          ANDROID_RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          ANDROID_RELEASE_STORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
+          ANDROID_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          ANDROID_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_RELEASE_KEYSTORE_BASE64 ANDROID_RELEASE_STORE_PASSWORD ANDROID_RELEASE_KEY_ALIAS ANDROID_RELEASE_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+          printf '%s' "$ANDROID_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/bk-busicare-release.jks"
+          test -s "$RUNNER_TEMP/bk-busicare-release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/bk-busicare-release.jks" -storepass "$ANDROID_RELEASE_STORE_PASSWORD" -alias "$ANDROID_RELEASE_KEY_ALIAS" >/dev/null
+          echo "ANDROID_RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/bk-busicare-release.jks" >> "$GITHUB_ENV"
+
+      - name: Install locked web dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Capacitor Android tooling
+        run: npm install --no-save --package-lock=false @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/assets@3
+
+      - name: Build web application for Android assets
+        env:
+          VITE_SUPABASE_URL: https://pdcpntalufiiilmpevnn.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_-96_0LXAtVAqXsNF48IXUA_M_j2x1B2
+        run: npm run build -- --base ./
+
+      - name: Generate Android project
+        run: npx cap add android
+
+      - name: Sync web assets
+        run: npx cap sync android
+
+      - name: Generate branded Android launcher and adaptive icons
+        run: |
+          mkdir -p assets
+          cp public/busicare-app-icon.svg assets/logo.svg
+          npx @capacitor/assets generate --android --iconBackgroundColor '#081a33' --iconBackgroundColorDark '#081a33' --splashBackgroundColor '#081a33' --splashBackgroundColorDark '#081a33'
+
+      - name: Configure Android SDK levels
+        working-directory: android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          variables = Path("variables.gradle")
+          content = variables.read_text()
+          expected = {"minSdkVersion": "26", "compileSdkVersion": "36", "targetSdkVersion": "36"}
+          for key, value in expected.items():
+              content, count = re.subn(rf"(?m)^(\\s*{key}\\s*=\\s*)\\d+(\\s*)$", rf"\\g<1>{value}\\g<2>", content)
+              if count != 1:
+                  raise SystemExit(f"Expected exactly one {key}; found {count}")
+          variables.write_text(content)
+          root_build = Path("build.gradle")
+          root_content = root_build.read_text()
+          root_content, count = re.subn(r"(com\\.android\\.tools\\.build:gradle:)\\d+\\.\\d+\\.\\d+", r"\\g<1>8.9.1", root_content, count=1)
+          if count != 1:
+              raise SystemExit("Could not safely locate Android Gradle Plugin version")
+          root_build.write_text(root_content)
+          PY
+
+      - name: Build signed release APK
+        working-directory: android
+        env:
+          ANDROID_RELEASE_STORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
+          ANDROID_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          ANDROID_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleRelease \
+            -Pandroid.injected.signing.store.file="$ANDROID_RELEASE_KEYSTORE_PATH" \
+            -Pandroid.injected.signing.store.password="$ANDROID_RELEASE_STORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$ANDROID_RELEASE_KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$ANDROID_RELEASE_KEY_PASSWORD"
+          test -s app/build/outputs/apk/release/app-release.apk
+
+      - name: Verify APK signature
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK"
+          sha256sum "$APK" | tee android-release-apk.sha256
+
+      - name: Upload signed APK and checksum
+        uses: actions/upload-artifact@v4
+        with:
+          name: BK-BusiCare-One-Android-Signed-Release-APK
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            android-release-apk.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Remove temporary signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/bk-busicare-release.jks"
