@@ -175,7 +175,7 @@ jobs:
           disable-spellchecker: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -wipe-data -memory 4096 -cores 4 -camera-back none -camera-front none
           script: |
-            set -Eeuo pipefail
+            set -eu
             adb wait-for-device
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
             adb shell monkey -p com.bkbusicare.app -c android.intent.category.LAUNCHER 1
@@ -183,8 +183,5 @@ jobs:
             adb shell pidof com.bkbusicare.app >/dev/null
             adb shell dumpsys activity activities | grep -q com.bkbusicare.app
             adb logcat -d -t 8000 > /tmp/busicare-android16-logcat.txt
-            if grep -A8 -B2 "FATAL EXCEPTION" /tmp/busicare-android16-logcat.txt | grep -q com.bkbusicare.app; then
-              echo "BK-BusiCare One crashed on Android 16"
-              exit 1
-            fi
+            if grep -A8 -B2 "FATAL EXCEPTION" /tmp/busicare-android16-logcat.txt | grep -q com.bkbusicare.app; then echo "BK-BusiCare One crashed on Android 16"; exit 1; fi
             echo "Android 16 install, launch, activity and crash smoke test passed."
