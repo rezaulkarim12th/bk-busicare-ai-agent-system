@@ -2,6 +2,18 @@ name: BK-BusiCare One Windows Build
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-desktop.yml'
+      - 'electron-builder.yml'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'electron-main.cjs'
+      - 'electron-preload.cjs'
+      - 'src/**'
+      - 'tests/**'
+      - 'index.html'
+      - 'vite.config.js'
   push:
     branches: [main]
     paths:
@@ -38,6 +50,18 @@ jobs:
         run: npm test
       - name: Install Windows packaging tools
         run: npm install --no-save --package-lock=false electron electron-builder
+      - name: Capture Windows packaging dependency audit
+        shell: pwsh
+        run: |
+          npm audit --json | Out-File -FilePath windows-npm-audit.json -Encoding utf8
+          if ($LASTEXITCODE -gt 1) { exit $LASTEXITCODE }
+      - name: Upload Windows dependency audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: BK-BusiCare-Windows-Dependency-Audit
+          path: windows-npm-audit.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Build portable web assets
         run: npm run build -- --base ./
       - name: Package Windows x64 portable application
