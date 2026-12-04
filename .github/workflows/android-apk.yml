@@ -178,9 +178,10 @@ jobs:
             set -Eeuo pipefail
             adb wait-for-device
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-            LAUNCH_OUTPUT="$(adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p com.bkbusicare.app 2>&1 | tr -d '\r')"
-            printf '%s\n' "$LAUNCH_OUTPUT"
-            printf '%s\n' "$LAUNCH_OUTPUT" | grep -q "Status: ok"
+            LAUNCH_COMPONENT="$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER com.bkbusicare.app 2>&1 | tr -d '\r' | tail -n 1)"
+            printf 'Resolved launcher component: %s\n' "$LAUNCH_COMPONENT"
+            test -n "$LAUNCH_COMPONENT"
+            adb shell am start -W -n "$LAUNCH_COMPONENT"
             sleep 20
             adb shell pidof com.bkbusicare.app >/dev/null
             adb shell dumpsys activity activities | grep -q com.bkbusicare.app
