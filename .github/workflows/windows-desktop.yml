@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/windows-desktop.yml'
       - 'electron-builder.yml'
+      - 'electron-builder-nsis.yml'
       - 'package.json'
       - 'package-lock.json'
       - 'electron-main.cjs'
@@ -66,10 +67,19 @@ jobs:
         run: npm run build -- --base ./
       - name: Package Windows x64 portable application
         run: npx electron-builder --win portable --x64 --config electron-builder.yml
-      - name: Upload Windows installer
+      - name: Upload Windows portable application
         uses: actions/upload-artifact@v4
         with:
-          name: BK-BusiCare-One-Windows-x64
+          name: BK-BusiCare-One-Windows-Portable-x64
           path: release/*.exe
+          if-no-files-found: error
+          retention-days: 30
+      - name: Package Windows x64 NSIS installer
+        run: npx electron-builder --win nsis --x64 --config electron-builder-nsis.yml
+      - name: Upload Windows NSIS installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: BK-BusiCare-One-Windows-Installer-x64
+          path: release-installer/*.exe
           if-no-files-found: error
           retention-days: 30
