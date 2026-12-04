@@ -2,6 +2,19 @@ name: BK-BusiCare One Windows Build
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-desktop.yml'
+      - 'electron-builder.yml'
+      - 'electron-builder-nsis.yml'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'electron-main.cjs'
+      - 'electron-preload.cjs'
+      - 'src/**'
+      - 'tests/**'
+      - 'index.html'
+      - 'vite.config.js'
   push:
     branches: [main]
     paths:
@@ -38,14 +51,35 @@ jobs:
         run: npm test
       - name: Install Windows packaging tools
         run: npm install --no-save --package-lock=false electron electron-builder
+      - name: Capture Windows packaging dependency audit
+        shell: pwsh
+        run: |
+          npm audit --json | Out-File -FilePath windows-npm-audit.json -Encoding utf8
+          if ($LASTEXITCODE -gt 1) { exit $LASTEXITCODE }
+      - name: Upload Windows dependency audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: BK-BusiCare-Windows-Dependency-Audit
+          path: windows-npm-audit.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Build portable web assets
         run: npm run build -- --base ./
       - name: Package Windows x64 portable application
         run: npx electron-builder --win portable --x64 --config electron-builder.yml
-      - name: Upload Windows installer
+      - name: Upload Windows portable application
         uses: actions/upload-artifact@v4
         with:
-          name: BK-BusiCare-One-Windows-x64
+          name: BK-BusiCare-One-Windows-Portable-x64
           path: release/*.exe
+          if-no-files-found: error
+          retention-days: 30
+      - name: Package Windows x64 NSIS installer
+        run: npx electron-builder --win nsis --x64 --config electron-builder-nsis.yml
+      - name: Upload Windows NSIS installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: BK-BusiCare-One-Windows-Installer-x64
+          path: release-installer/*.exe
           if-no-files-found: error
           retention-days: 30
