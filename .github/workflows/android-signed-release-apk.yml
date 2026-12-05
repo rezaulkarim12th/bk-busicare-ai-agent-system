@@ -1,19 +1,8 @@
 name: Android Signed Release APK
 
 on:
+  # Signing credentials are repository secrets; run only by an explicit maintainer dispatch.
   workflow_dispatch:
-  pull_request:
-    branches:
-      - main
-    paths:
-      - '.github/workflows/android-signed-release-apk.yml'
-      - 'capacitor.config.json'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'src/**'
-      - 'public/**'
-      - 'index.html'
-      - 'vite.config.js'
 
 permissions:
   contents: read
