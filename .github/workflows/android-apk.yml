@@ -84,11 +84,11 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           import xml.etree.ElementTree as ET
+          import json
 
           manifest = Path("app/src/main/AndroidManifest.xml")
           if not manifest.exists():
               raise SystemExit("Generated AndroidManifest.xml is missing")
-          import json
           ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
           tree = ET.parse(manifest)
           root = tree.getroot()
@@ -100,19 +100,18 @@ jobs:
           activities = list(application.findall("activity"))
           main = next((a for a in activities if (a.get(ns + "name") or "").endswith(".MainActivity") or (a.get(ns + "name") or "") == "MainActivity"), None)
           if main is None:
-              raise SystemExit("Generated manifest is missing the Capacitor MainActivity; refusing to assign launcher to an unrelated activity")
-          # Use a fully-qualified activity name so manifest package/namespace inference cannot make the launcher unresolvable.
+              raise SystemExit("Generated manifest is missing the Capacitor MainActivity")
           main.set(ns + "name", app_id + ".MainActivity")
           main.set(ns + "exported", "true")
           main.set(ns + "enabled", "true")
-          for intent in list(main.findall("intent-filter")):
-              actions = {e.get(ns + "name") for e in intent.findall("action")}
-              categories = {e.get(ns + "name") for e in intent.findall("category")}
+          for intent_filter in list(main.findall("intent-filter")):
+              actions = {e.get(ns + "name") for e in intent_filter.findall("action")}
+              categories = {e.get(ns + "name") for e in intent_filter.findall("category")}
               if "android.intent.action.MAIN" in actions and "android.intent.category.LAUNCHER" in categories:
-                  main.remove(intent)
-          intent = ET.SubElement(main, "intent-filter")
-          ET.SubElement(intent, "action", {ns + "name": "android.intent.action.MAIN"})
-          ET.SubElement(intent, "category", {ns + "name": "android.intent.category.LAUNCHER"})
+                  main.remove(intent_filter)
+          intent_filter = ET.SubElement(main, "intent-filter")
+          ET.SubElement(intent_filter, "action", {ns + "name": "android.intent.action.MAIN"})
+          ET.SubElement(intent_filter, "category", {ns + "name": "android.intent.category.LAUNCHER"})
           tree.write(manifest, encoding="utf-8", xml_declaration=True)
           print(f"Configured explicit launcher component: {app_id}.MainActivity")
           PY
@@ -132,31 +131,20 @@ jobs:
 
           variables = Path("variables.gradle")
           content = variables.read_text()
-          expected = {
-              "minSdkVersion": "26",
-              "compileSdkVersion": "36",
-              "targetSdkVersion": "36",
-          }
+          expected = {"minSdkVersion": "26", "compileSdkVersion": "36", "targetSdkVersion": "36"}
           for key, value in expected.items():
-              pattern = rf"(?m)^(\s*{key}\s*=\s*)\d+(\s*)$"
-              content, count = re.subn(pattern, rf"\g<1>{value}\g<2>", content)
+              pattern = rf"(?m)^(\\s*{key}\\s*=\\s*)\\d+(\\s*)$"
+              content, count = re.subn(pattern, rf"\\g<1>{value}\\g<2>", content)
               if count != 1:
-                  raise SystemExit(f"Expected exactly one {key} setting in variables.gradle; found {count}")
+                  raise SystemExit(f"Expected exactly one {key} setting; found {count}")
           variables.write_text(content)
-
           root_build = Path("build.gradle")
           root_content = root_build.read_text()
-          root_content, count = re.subn(
-              r"(com\.android\.tools\.build:gradle:)\d+\.\d+\.\d+",
-              r"\g<1>8.9.1",
-              root_content,
-              count=1,
-          )
+          root_content, count = re.subn(r"(com\\.android\\.tools\\.build:gradle:)\\d+\\.\\d+\\.\\d+", r"\\g<1>8.9.1", root_content, count=1)
           if count != 1:
-              raise SystemExit("Could not safely locate Android Gradle Plugin version in build.gradle")
+              raise SystemExit("Could not locate Android Gradle Plugin version")
           root_build.write_text(root_content)
-
-          print("Configured minSdk=26, compileSdk=36, targetSdk=36, Android Gradle Plugin=8.9.1")
+          print("Configured Android SDK levels and Gradle plugin.")
           PY
 
       - name: Build debug APK
@@ -192,24 +180,17 @@ jobs:
             adb wait-for-device
             adb shell pm list packages >/dev/null
             adb install -r android/app/build/outputs/apk/debug/app-debug.apk
-            RESOLVED="$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER "$APP_ID" | tr -d '\r')"
+            RESOLVED="$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$APP_ID" | tr -d '\r')"
             echo "Resolved launcher: $RESOLVED"
-            if [ -z "$RESOLVED" ] || [ "$RESOLVED" = "No activity found" ]; then
-              adb shell dumpsys package "$APP_ID" > /tmp/busicare-package-dump.txt
-              echo "No MAIN/LAUNCHER activity resolved for $APP_ID"
-              exit 1
-            fi
+            if [ -z "$RESOLVED" ] || [ "$RESOLVED" = "No activity found" ]; then echo "No MAIN/LAUNCHER activity resolved for $APP_ID"; adb shell dumpsys package "$APP_ID" > /tmp/busicare-package-dump.txt; exit 1; fi
             adb shell am start -W -n "$RESOLVED"
             sleep 20
             adb shell pidof "$APP_ID" >/dev/null
             adb shell dumpsys activity activities > /tmp/busicare-android16-activities.txt
             grep -q "$APP_ID" /tmp/busicare-android16-activities.txt
             adb logcat -d -t 8000 > /tmp/busicare-android16-logcat.txt
-            if grep -A8 -B2 "FATAL EXCEPTION" /tmp/busicare-android16-logcat.txt | grep -q "$APP_ID"; then
-              echo "BK-BusiCare One crashed on Android 16"
-              exit 1
-            fi
-            echo "Android 16 install, resolved launcher, launch and crash smoke test passed."
+            if grep -A8 -B2 "FATAL EXCEPTION" /tmp/busicare-android16-logcat.txt | grep -q "$APP_ID"; then echo "BK-BusiCare One crashed on Android 16"; exit 1; fi
+            echo "Android 16 install, launcher resolution, launch and crash smoke test passed."
 
       - name: Upload Android 16 emulator evidence
         if: always()
@@ -221,6 +202,3 @@ jobs:
             /tmp/busicare-android16-logcat.txt
           if-no-files-found: ignore
           retention-days: 14
-
-
-# Android 16 smoke test uses ActivityManager launch to avoid Monkey/launcher ANR under constrained CI emulator resources.
