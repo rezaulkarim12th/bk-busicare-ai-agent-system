@@ -175,6 +175,10 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/cmdline-tools/16.0/bin:$PATH"
+          command -v adb
+          command -v sdkmanager
+          command -v avdmanager
           APP_ID="com.bkbusicare.app"
           IMAGE="system-images;android-36;google_apis;x86_64"
           mkdir -p /tmp/busicare-android16
