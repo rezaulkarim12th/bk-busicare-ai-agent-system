@@ -77,6 +77,41 @@ jobs:
       - name: Sync web assets
         run: npx cap sync android
 
+      - name: Verify Android launcher activity in generated manifest
+        working-directory: android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          manifest = Path("app/src/main/AndroidManifest.xml")
+          if not manifest.exists():
+              raise SystemExit("Generated AndroidManifest.xml is missing")
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          ns = "{http://schemas.android.com/apk/res/android}"
+          application = root.find("application")
+          if application is None:
+              raise SystemExit("Android manifest has no application element")
+          activities = list(application.findall("activity")) + list(application.findall("activity-alias"))
+          if not activities:
+              raise SystemExit("Generated Android manifest has no launchable activity")
+          main = next((a for a in activities if (a.get(ns + "name") or "").endswith("MainActivity")), activities[0])
+          has_launcher = any(
+              any(e.get(ns + "name") == "android.intent.action.MAIN" for e in f.findall("action"))
+              and any(e.get(ns + "name") == "android.intent.category.LAUNCHER" for e in f.findall("category"))
+              for f in main.findall("intent-filter")
+          )
+          if not has_launcher:
+              intent = ET.SubElement(main, "intent-filter")
+              ET.SubElement(intent, "action", {ns + "name": "android.intent.action.MAIN"})
+              ET.SubElement(intent, "category", {ns + "name": "android.intent.category.LAUNCHER"})
+          main.set(ns + "exported", "true")
+          tree.write(manifest, encoding="utf-8", xml_declaration=True)
+          print(f"Verified launcher activity: {main.get(ns + 'name')}")
+          PY
+
       - name: Generate branded Android launcher and adaptive icons
         run: |
           mkdir -p assets
