@@ -20,6 +20,7 @@ on:
       - main
       - feature/android-apk-ci-clean
       - feature/central-account-hub-foundation
+      - fix/android16-launcher-resolution
     paths:
       - '.github/workflows/android-apk.yml'
       - 'capacitor.config.json'
