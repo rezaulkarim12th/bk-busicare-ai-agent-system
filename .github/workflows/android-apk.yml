@@ -186,8 +186,8 @@ jobs:
           IMAGE="system-images;android-36;google_apis;x86_64"
           mkdir -p /tmp/busicare-android16
           echo "Accepting Android SDK licenses"
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
-          sdkmanager "platform-tools" "platforms;android-36" "emulator" "$IMAGE"
+          timeout 90s bash -c 'yes | sdkmanager --licenses >/dev/null 2>&1' || true
+          timeout 600s sdkmanager "platform-tools" "platforms;android-36" "emulator" "$IMAGE"
           echo "Creating Android 16 API 36 AVD"
           export ANDROID_HOME="${ANDROID_HOME}"
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
@@ -195,10 +195,10 @@ jobs:
           unset ANDROID_SDK_HOME
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager create avd --force --name bk-busicare-api36 --path "$ANDROID_AVD_HOME/bk-busicare-api36.avd" --package "$IMAGE" --device pixel_2
+          timeout 120s bash -c 'echo no | avdmanager create avd --force --name bk-busicare-api36 --path "$ANDROID_AVD_HOME/bk-busicare-api36.avd" --package "$IMAGE" --device pixel_2'
           echo "Registered AVDs:"
-          avdmanager list avd
-          emulator -list-avds
+          timeout 30s avdmanager list avd
+          timeout 30s emulator -list-avds
           if ! emulator -list-avds | grep -Fxq "bk-busicare-api36"; then
             find "$HOME/.android" -maxdepth 4 -type f -name 'bk-busicare-api36.ini' -o -type d -name 'bk-busicare-api36.avd' || true
             echo "AVD manager did not register bk-busicare-api36 under Android user home"
