@@ -542,10 +542,35 @@ if (hasUrl !== hasKey) {
       if (r.error) note(r.error.message,true); else await refresh();
     });
     root.querySelectorAll('[data-action="delete-lead"],[data-action="delete-content"]').forEach(b => b.onclick = async () => {
+      if (!['owner','admin'].includes(activeRole)) {
+        note('Only workspace owners and admins can delete records.', true);
+        return;
+      }
+      const recordId = String(b.dataset.id || '');
+      if (!recordId || b.dataset.deleting === 'true') return;
       if (!confirm('Permanently delete this record?')) return;
       const table = b.dataset.action === 'delete-lead' ? 'leads' : 'content_items';
-      const r = await supabase.from(table).delete().eq('id',b.dataset.id).eq('workspace_id',activeId);
-      if (r.error) note(r.error.message,true); else await refresh();
+      b.dataset.deleting = 'true';
+      b.disabled = true;
+      try {
+        const deleted = await supabase.from(table).delete()
+          .eq('id', recordId)
+          .eq('workspace_id', activeId)
+          .select('id')
+          .single();
+        if (deleted.error) throw deleted.error;
+        if (!deleted.data?.id) throw new Error('The record deletion was not confirmed. Refresh and check the record before trying again.');
+        if (table === 'content_items') contentItems = contentItems.filter(item => item.id !== deleted.data.id);
+        else leads = leads.filter(item => item.id !== deleted.data.id);
+        portalView();
+        note('Record deleted. Other workspace records have been kept.');
+        await refresh();
+      } catch (err) {
+        note(err?.message || 'Could not confirm record deletion. Refresh and check the record.', true);
+        b.disabled = false;
+      } finally {
+        b.dataset.deleting = 'false';
+      }
     });
     root.querySelectorAll('[data-action="edit-lead"]').forEach(b => b.onclick = async () => {
       const item = leads.find(x=>x.id===b.dataset.id);
