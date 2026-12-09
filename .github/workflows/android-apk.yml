@@ -252,7 +252,7 @@ jobs:
           fi
           echo "Emulator booted; installing APK"
           adb shell input keyevent 82 || true
-          adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+          timeout 180s adb install -r android/app/build/outputs/apk/debug/app-debug.apk
           adb shell pm path "$APP_ID"
           RESOLVED="$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$APP_ID" | tr -d '\r' | grep -F "$APP_ID/" | tail -n 1)"
           echo "Resolved launcher: $RESOLVED"
@@ -262,22 +262,22 @@ jobs:
             exit 1
           fi
           adb logcat -c
-          adb shell am start -W -n "$RESOLVED"
+          timeout 60s adb shell am start -W -n "$RESOLVED"
           sleep 20
-          if ! adb shell pidof "$APP_ID" >/dev/null 2>&1; then
-            adb logcat -d -t 8000 > /tmp/busicare-android16/logcat.txt
+          if ! timeout 15s adb shell pidof "$APP_ID" >/dev/null 2>&1; then
+            timeout 30s adb logcat -d -t 8000 > /tmp/busicare-android16/logcat.txt
             echo "App process did not remain running after launch"
             exit 1
           fi
-          adb shell dumpsys activity activities > /tmp/busicare-android16/activities.txt
+          timeout 30s adb shell dumpsys activity activities > /tmp/busicare-android16/activities.txt
           grep -q "$APP_ID" /tmp/busicare-android16/activities.txt
           adb logcat -d -t 8000 > /tmp/busicare-android16/logcat.txt
           if grep -A8 -B2 "FATAL EXCEPTION" /tmp/busicare-android16/logcat.txt | grep -q "$APP_ID"; then
             echo "Fatal exception detected for $APP_ID"
             exit 1
           fi
-          adb shell screencap -p /sdcard/busicare-android16.png
-          adb pull /sdcard/busicare-android16.png /tmp/busicare-android16/screenshot.png
+          timeout 30s adb shell screencap -p /sdcard/busicare-android16.png
+          timeout 30s adb pull /sdcard/busicare-android16.png /tmp/busicare-android16/screenshot.png
           echo "ANDROID16_SMOKE_TEST_PASS: install, launcher resolution, launch, process survival and fatal-exception check passed."
 
       - name: Upload Android 16 emulator evidence
