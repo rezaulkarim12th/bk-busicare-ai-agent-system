@@ -162,8 +162,13 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Set up Android SDK and emulator
-        uses: android-actions/setup-android@v3
+      - name: Verify preinstalled Android SDK tools
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" || test -x "$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          echo "Android SDK available at $ANDROID_HOME"
 
       - name: Android 16 emulator install, launch and crash smoke test
         timeout-minutes: 18
@@ -231,9 +236,7 @@ jobs:
         with:
           name: BK-BusiCare-Android16-emulator-evidence
           path: |
-            /tmp/busicare-android16-home.png
-            /tmp/busicare-android16-logcat.txt
-            /tmp/busicare-android16-activities.txt
+            /tmp/busicare-android16/
           if-no-files-found: ignore
           retention-days: 14
 
