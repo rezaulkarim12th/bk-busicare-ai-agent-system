@@ -186,7 +186,12 @@ jobs:
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
           sdkmanager "platform-tools" "platforms;android-36" "emulator" "$IMAGE"
           echo "Creating Android 16 API 36 AVD"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd --force --name bk-busicare-api36 --package "$IMAGE" --device pixel_2
+          echo "Registered AVDs:"
+          avdmanager list avd
+          test -f "$ANDROID_AVD_HOME/bk-busicare-api36.ini"
           echo "Starting Android 16 emulator"
           "$ANDROID_HOME/emulator/emulator" -avd bk-busicare-api36 -no-window -no-audio -no-boot-anim -no-snapshot -no-snapshot-save -wipe-data -gpu swiftshader_indirect -memory 2048 -cores 2 -accel auto > /tmp/busicare-android16/emulator.log 2>&1 &
           EMULATOR_PID=$!
