@@ -204,7 +204,8 @@ jobs:
             echo "AVD manager did not register bk-busicare-api36 under Android user home"
             exit 1
           fi
-          echo "Starting Android 16 emulator"
+          echo "Starting Android 16 emulator with forced TCG software CPU emulation"
+          export ANDROID_I_WANT_MY_TCG=yes
           "$ANDROID_HOME/emulator/emulator" -avd bk-busicare-api36 -no-window -no-audio -no-boot-anim -no-snapshot -no-snapshot-save -wipe-data -gpu swiftshader_indirect -memory 4096 -cores 2 -accel off > /tmp/busicare-android16/emulator.log 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > /tmp/busicare-android16/emulator.pid
