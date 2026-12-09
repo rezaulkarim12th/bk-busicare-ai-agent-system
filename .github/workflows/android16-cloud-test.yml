@@ -1,0 +1,78 @@
+name: Android 16 Cloud Virtual Device Test (manual)
+on:
+  workflow_dispatch:
+    inputs:
+      apk_run_id:
+        description: Completed Android APK run ID
+        required: true
+        type: string
+      gcp_project_id:
+        description: Firebase Test Lab Google Cloud project ID
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+  id-token: write
+jobs:
+  cloud-android16:
+    name: Android 16 Firebase Test Lab virtual device
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: android-cloud-test
+    steps:
+      - name: Download existing APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          APK_RUN_ID: ${{ inputs.apk_run_id }}
+        run: |
+          set -Eeuo pipefail
+          mkdir -p cloud-apk
+          gh run download "$APK_RUN_ID" --repo "$GH_REPO" --name BK-BusiCare-Android-debug --dir cloud-apk
+          test -s cloud-apk/app-debug.apk
+          sha256sum cloud-apk/app-debug.apk
+      - name: Authenticate to Google Cloud via short-lived OIDC
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+      - name: Install Google Cloud CLI
+        uses: google-github-actions/setup-gcloud@v2
+      - name: Discover Android 16 virtual device
+        env:
+          CLOUDSDK_CORE_PROJECT: ${{ inputs.gcp_project_id }}
+        run: |
+          set -Eeuo pipefail
+          mkdir -p cloud-evidence
+          gcloud firebase test android versions list --format=json > cloud-evidence/versions.json
+          gcloud firebase test android models list --format=json > cloud-evidence/models.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          versions=json.loads(Path('cloud-evidence/versions.json').read_text())
+          models=json.loads(Path('cloud-evidence/models.json').read_text())
+          versions=[v for v in versions if str(v.get('apiLevel'))=='36']
+          models=[m for m in models if str(m.get('formFactor','')).upper()=='VIRTUAL']
+          matches=[(m,v) for v in versions for m in models if str(v.get('id')) in list(map(str,m.get('supportedVersionIds',[])))]
+          if not matches:
+              raise SystemExit('Android 16 API 36 virtual device not available; cloud test not started.')
+          m,v=matches[0]
+          Path('cloud-evidence/device.env').write_text('DEVICE_MODEL='+str(m['id'])+'\nDEVICE_VERSION='+str(v['id'])+'\n')
+          print('Selected:',m['id'],v['id'])
+          PY
+      - name: Run Android 16 cloud Robo test (may incur charges)
+        env:
+          CLOUDSDK_CORE_PROJECT: ${{ inputs.gcp_project_id }}
+        run: |
+          set -Eeuo pipefail
+          source cloud-evidence/device.env
+          gcloud firebase test android run --type robo --app cloud-apk/app-debug.apk --device "model=${DEVICE_MODEL},version=${DEVICE_VERSION},locale=en,orientation=portrait" --timeout 5m --format=json | tee cloud-evidence/test-result.json
+      - name: Upload cloud evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BK-BusiCare-Android16-cloud-evidence
+          path: cloud-evidence/
+          if-no-files-found: ignore
+          retention-days: 14
