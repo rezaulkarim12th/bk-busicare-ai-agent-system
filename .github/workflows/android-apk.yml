@@ -205,7 +205,7 @@ jobs:
             exit 1
           fi
           echo "Starting Android 16 emulator"
-          "$ANDROID_HOME/emulator/emulator" -avd bk-busicare-api36 -no-window -no-audio -no-boot-anim -no-snapshot -no-snapshot-save -wipe-data -gpu swiftshader_indirect -memory 2048 -cores 2 -accel auto > /tmp/busicare-android16/emulator.log 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd bk-busicare-api36 -no-window -no-audio -no-boot-anim -no-snapshot -no-snapshot-save -wipe-data -gpu swiftshader_indirect -memory 4096 -cores 2 -accel off > /tmp/busicare-android16/emulator.log 2>&1 &
           EMULATOR_PID=$!
           echo "$EMULATOR_PID" > /tmp/busicare-android16/emulator.pid
           adb start-server
