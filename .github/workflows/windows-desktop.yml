@@ -3,7 +3,7 @@ name: BK-BusiCare One Windows Build
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feature/central-account-hub-foundation]
     paths:
       - '.github/workflows/windows-desktop.yml'
       - 'capacitor.config.json'
