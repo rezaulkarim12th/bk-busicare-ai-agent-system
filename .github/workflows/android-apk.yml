@@ -191,7 +191,7 @@ jobs:
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | avdmanager --sdk_root="$ANDROID_HOME" --verbose create avd --force --name bk-busicare-api36 --package "$IMAGE" --device pixel_2
+          echo no | avdmanager create avd --sdk_root="$ANDROID_HOME" --verbose --force --name bk-busicare-api36 --package "$IMAGE" --device pixel_2
           echo "Registered AVDs:"
           avdmanager list avd
           emulator -list-avds
