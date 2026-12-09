@@ -195,7 +195,7 @@ jobs:
           unset ANDROID_SDK_HOME
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          timeout 120s bash -c 'echo no | avdmanager create avd --force --name bk-busicare-api36 --path "$ANDROID_AVD_HOME/bk-busicare-api36.avd" --package "$IMAGE" --device pixel_2'
+          printf 'no\n' | timeout 120s avdmanager create avd --force --name bk-busicare-api36 --path "$ANDROID_AVD_HOME/bk-busicare-api36.avd" --package "$IMAGE" --device pixel_2
           echo "Registered AVDs:"
           timeout 30s avdmanager list avd
           timeout 30s emulator -list-avds
