@@ -2,7 +2,7 @@ name: Supabase local migration test
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/approved-10-folder-dashboard]
   workflow_dispatch:
 
 permissions:

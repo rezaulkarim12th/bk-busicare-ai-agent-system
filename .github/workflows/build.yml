@@ -2,7 +2,7 @@ name: Build and deploy to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/approved-10-folder-dashboard, feature/central-account-hub-foundation]
   pull_request:
     branches: [main]
   workflow_dispatch:
