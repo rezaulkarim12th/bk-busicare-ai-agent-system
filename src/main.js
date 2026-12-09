@@ -3,6 +3,7 @@ import './auth-portal.js';
 import { getFollowUpQueue, getSalesMetrics, recommendNextAction } from './operations.js';
 import { buildContentPrompt, getCopilotCapabilities } from './copilot.js';
 import { getContentPlannerModules, getContentPlannerModule } from './content-planner-modules.js';
+import { AI_AGENT_AUTOMATION_MODULES } from './ai-agent-automation.js';
 
 const KEY = 'bkbusicare-workspace-v1';
 const APP_ICON_URL = `${import.meta.env.BASE_URL}busicare-app-icon.svg`;
@@ -63,14 +64,15 @@ function save(){
 function money(n){return 'BDT '+Number(n||0).toLocaleString('en-BD')}
 function csvCell(value){const raw=String(value??'');const safe=/^[\u0000-\u0020\uFEFF\u200B-\u200D\u2060]*[=+@-]/.test(raw)?"'"+raw:raw;return '"'+safe.replaceAll('"','""')+'"'}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-const nav=[['Dashboard','▦'],['Leads','◉'],['Sales Pipeline','⇢'],['Content Planner','▤'],['Store','▣'],['Reports','▥'],['Settings','⚙']];
+const nav=[['Dashboard','▦'],['Leads','◉'],['Sales Pipeline','⇢'],['Content Planner','▤'],['Business Services','◈'],['AI Agent Automation','✧'],['Reports','▥'],['Settings','⚙']];
 
 const submenuItems={
   'Dashboard':['Overview','Follow-ups','Recent Leads'],
   'Leads':['All Leads','Add Lead','Follow-ups','Status'],
   'Sales Pipeline':['Pipeline Overview','New','Contacted','Proposal','Won','Lost'],
   'Content Planner':['Planner Modules','Planning Brief','AI Copilot','Content Calendar'],
-  'Store':['Catalogue','Categories','Demo Cart'],
+  'Business Services':['Digital Marketing','Paid Ads','SEO & Organic Growth','E-commerce','Business Automation & AI Solutions'],
+  'AI Agent Automation':AI_AGENT_AUTOMATION_MODULES.map(module=>module.name),
   'Reports':['Sales Summary','Lead Status','Export'],
   'Settings':['Workspace','Data Backup','SaaS Capabilities']
 };
@@ -87,7 +89,8 @@ function activateSubmenu(label){
     'All Leads':'#leads-table','Add Lead':'#add-lead','Status':'#lead-status-filter',
     'Pipeline Overview':'#pipeline-overview','New':'#pipeline-stage-new','Contacted':'#pipeline-stage-contacted','Proposal':'#pipeline-stage-proposal','Won':'#pipeline-stage-won','Lost':'#pipeline-stage-lost',
     'Planner Modules':'#planner-modules','Planning Brief':'#planner-brief-form','AI Copilot':'#planner-copilot','Content Calendar':'#content-calendar',
-    'Catalogue':'#store-catalogue','Categories':'#store-catalogue','Demo Cart':'#store-cart',
+    'Digital Marketing':'#business-digital-marketing','Paid Ads':'#business-paid-ads','SEO & Organic Growth':'#business-seo','E-commerce':'#business-ecommerce','Business Automation & AI Solutions':'#business-automation-ai',
+    ...Object.fromEntries(AI_AGENT_AUTOMATION_MODULES.map(module=>[module.name,'#agent-'+module.id])),
     'Sales Summary':'#report-summary','Lead Status':'#report-status','Export':'#export',
     'Workspace':'#workspace-settings','Data Backup':'#data-backup','SaaS Capabilities':'#saas-capabilities'
   };
@@ -105,11 +108,36 @@ if(page==='Dashboard'){const metrics=getSalesMetrics(data.leads), followUps=getF
 if(page==='Leads')return `<div class="section-head"><div><h3>Lead Management</h3><p>Create leads, manage communication, follow-ups, and update statuses</p></div><button class="primary" id="add-lead">+ New Lead</button></div><div class="filters"><input id="lead-search" placeholder="Search by name, company, or phone" value="${esc(leadQuery)}"><select id="lead-status-filter"><option value="All">All Statuses</option>${['New','Contacted','Proposal','Won','Lost'].map(s=>`<option value="${s}" ${leadStatus===s?'selected':''}>${s}</option>`).join('')}</select></div><div id="leads-table">${leadTable(filteredLeads(),true)}</div><div id="lead-form"></div><div class="panel" id="leads-followups"><h3>Lead Follow-ups</h3><p class="muted">Upcoming and overdue follow-ups for your leads</p>${getFollowUpQueue(data.leads).map(item=>{const lead=data.leads.find(l=>l.id===item.id);return lead?`<article class="report-row"><div><b>${esc(item.name)}</b><small>${esc(item.followUp)} · ${esc(recommendNextAction(lead))}</small></div><span class="pill">${item.overdue?"Overdue":"Due today"}</span></article>`:""}).join("")||'<p class="empty">No follow-ups are due today or overdue.</p>'}</div>`;
 if(page==='Sales Pipeline'){const stages=['New','Contacted','Proposal','Won','Lost'];return `<div class="stats compact" id="pipeline-overview"><article class="stat"><span>Pipeline Value</span><strong>${money(data.leads.filter(l=>!['Won','Lost'].includes(l.status)).reduce((s,l)=>s+Number(l.value||0),0))}</strong></article><article class="stat"><span>Closed Won</span><strong>${data.leads.filter(l=>l.status==='Won').length}</strong></article><article class="stat"><span>Open Deals</span><strong>${data.leads.filter(l=>!['Won','Lost'].includes(l.status)).length}</strong></article></div><div class="board">${stages.map(s=>`<div class="stage" id="pipeline-stage-${s.toLowerCase()}"><div class="stage-title">${s}<span>${data.leads.filter(l=>l.status===s).length}</span></div>${data.leads.filter(l=>l.status===s).map(l=>`<article class="deal"><b>${esc(l.name)}</b><small>${esc(l.company||l.service)}</small><strong>${money(l.value)}</strong><select data-status="${esc(l.id)}">${stages.map(x=>`<option ${x===l.status?'selected':''}>${x}</option>`).join('')}</select></article>`).join('')||'<p class="empty">No deals</p>'}</div>`).join('')}</div>`}
 if(page==='Content Planner')return renderContentPlanner();
-if(page==='Store')return renderStore();
+if(page==='Business Services')return renderBusinessServices();
+if(page==='AI Agent Automation')return renderAgentAutomation();
 if(page==='Reports')return `<div class="stats" id="report-summary"><article class="stat"><span>Total Leads</span><strong>${data.leads.length}</strong></article><article class="stat"><span>Won</span><strong>${data.leads.filter(l=>l.status==='Won').length}</strong></article><article class="stat"><span>Lost</span><strong>${data.leads.filter(l=>l.status==='Lost').length}</strong></article><article class="stat"><span>Open Pipeline Value</span><strong>${money(data.leads.filter(l=>!['Won','Lost'].includes(l.status)).reduce((s,l)=>s+Number(l.value||0),0))}</strong></article></div><div class="panel" id="report-status"><h3>Lead Status Report</h3>${['New','Contacted','Proposal','Won','Lost'].map(s=>`<div class="report-row"><span>${s}</span><div class="bar"><i style="width:${data.leads.length?data.leads.filter(l=>l.status===s).length/data.leads.length*100:0}%"></i></div><b>${data.leads.filter(l=>l.status===s).length}</b></div>`).join('')}<button class="secondary" id="export">CSV Export</button></div>`;
 return `<div class="panel" id="workspace-settings"><h3>Workspace Settings</h3><label>Business / Workspace name<input id="workspace-name" value="${esc(data.workspace.name)}"></label><p class="muted">In this MVP, data is stored in this browser's Local Storage. Cross-device sync and multi-user login are not yet available.</p><button class="primary" id="save-settings">Save Settings</button><hr><h3 id="data-backup">Data Backup</h3><p class="muted">Download a JSON backup of leads, content, and workspace data. Restore a previously exported BK-BusiCare JSON backup here. Importing will replace the current data.</p><div class="actions"><button class="secondary" id="backup-export">JSON Backup Export</button><label class="secondary" for="backup-import" style="display:inline-flex;align-items:center;cursor:pointer">JSON Backup Import<input id="backup-import" type="file" accept="application/json,.json" style="display:none"></label></div><hr><h3 id="saas-capabilities">Planned SaaS Capabilities</h3><ul><li>Separate workspaces and data for each organization</li><li>Role-based access and team management</li><li>Subscription, billing, and usage limits</li><li>Secure cloud database and audit logs</li></ul></div>`;
 }
 
+
+function renderAgentAutomation(){
+  const cards=AI_AGENT_AUTOMATION_MODULES.map((module,index)=>`<article class="agent-module-card" id="agent-${module.id}">
+    <div class="agent-module-top"><span class="agent-module-number">${String(index+1).padStart(2,'0')}</span><span class="pill">Setup pending</span></div>
+    <h3>${esc(module.name)}</h3><p>${esc(module.description)}</p>
+    <small>${esc(module.scope)}</small>
+  </article>`).join('');
+  return `<div class="welcome agent-welcome"><div><div class="eyebrow light">BK-BUSICARE ONE / AUTOMATION</div><h2>AI Agent Automation Center</h2><p>Manage the planned automation modules from one workspace.</p></div><div class="welcome-mark">AI</div></div>
+  <div class="notice"><b>Module setup preview</b><p>All 10 sections are now represented in the app navigation. Their operational workflows, integrations, permissions and execution services are not enabled by this menu setup. Each section is marked Setup pending until it is implemented and tested.</p></div>
+  <div class="agent-module-grid">${cards}</div>`;
+}
+
+function renderBusinessServices(){
+  const sections=[
+    {id:'business-digital-marketing',name:'Digital Marketing',desc:'Plan and coordinate digital marketing activity across social channels and business campaigns.',items:['Social Media Management','Content Marketing','Marketing Strategy','Campaign Planning']},
+    {id:'business-paid-ads',name:'Paid Ads',desc:'Prepare paid advertising plans and campaign briefs. Ad accounts and live spend are not connected.',items:['Meta Ads (Facebook & Instagram)','Google Ads (Search, Display & YouTube)','TikTok Ads','LinkedIn Ads']},
+    {id:'business-seo',name:'SEO & Organic Growth',desc:'Organize search visibility work and organic growth plans.',items:['Technical SEO','On-page SEO','Off-page SEO','Local SEO','Keyword & Content Strategy']},
+    {id:'business-ecommerce',name:'E-commerce',desc:'Plan online store operations and commerce integrations.',items:['Store Management','Product Catalogue','Orders & Customer Operations','Shopify Integration']},
+    {id:'business-automation-ai',name:'Business Automation & AI Solutions',desc:'Plan AI-enabled support and business process automation with controlled approvals.',items:['AI Chatbot & Customer Support','Business Process Automation','CRM & Lead Automation','AI Workflow Integration','Business Reporting Automation']}
+  ];
+  return `<div class="welcome business-services-welcome"><div><div class="eyebrow light">BK-BUSICARE ONE / BUSINESS SERVICES</div><h2>Business Growth & Commerce</h2><p>Digital marketing, advertising, search growth, e-commerce and AI-powered business automation in one place.</p></div><div class="welcome-mark">BK</div></div>
+  <div class="notice"><b>Service workspace status</b><p>These are planning and management sections. Live ad accounts, SEO data providers, Shopify sync, order processing and payment services require separate secure integrations and testing before activation.</p></div>
+  <div class="business-service-grid">${sections.map((section,index)=>`<article class="business-service-card" id="${section.id}"><div class="business-service-index">0${index+1}</div><h3>${section.name}</h3><p>${section.desc}</p><ul>${section.items.map(item=>`<li>${item}</li>`).join('')}</ul><span class="pill">Planning workspace</span></article>`).join('')}</div>`;
+}
 
 function renderStore(){
   const count=Object.values(storeCart).reduce((sum,n)=>sum+n,0);
