@@ -153,9 +153,26 @@ jobs:
 
       - name: Build debug APK
         working-directory: android
+        timeout-minutes: 20
+        shell: bash
         run: |
+          set -Eeuo pipefail
           chmod +x ./gradlew
-          ./gradlew --no-daemon assembleDebug
+          # Maven Central can temporarily rate-limit hosted runners (HTTP 429).
+          # Limit Gradle concurrency and retry with backoff instead of flooding the repository.
+          for attempt in 1 2 3; do
+            echo "Gradle build attempt ${attempt}/3"
+            if ./gradlew --no-daemon --max-workers=1 --no-parallel assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 30))
+              echo "Gradle dependency/build attempt failed; waiting ${delay}s before retry."
+              sleep "$delay"
+            fi
+          done
+          echo "Android debug APK build failed after three rate-limited retry attempts."
+          exit 1
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
