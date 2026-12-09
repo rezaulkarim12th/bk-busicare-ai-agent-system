@@ -171,7 +171,7 @@ jobs:
           echo "Android SDK available at $ANDROID_HOME"
 
       - name: Android 16 emulator install, launch and crash smoke test
-        timeout-minutes: 18
+        timeout-minutes: 35
         shell: bash
         run: |
           set -Eeuo pipefail
@@ -188,20 +188,48 @@ jobs:
           echo "Creating Android 16 API 36 AVD"
           echo no | avdmanager create avd --force --name bk-busicare-api36 --package "$IMAGE" --device pixel_2
           echo "Starting Android 16 emulator"
-          "$ANDROID_HOME/emulator/emulator" -avd bk-busicare-api36 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > /tmp/busicare-android16/emulator.log 2>&1 &
-          echo $! > /tmp/busicare-android16/emulator.pid
+          "$ANDROID_HOME/emulator/emulator" -avd bk-busicare-api36 -no-window -no-audio -no-boot-anim -no-snapshot -no-snapshot-save -wipe-data -gpu swiftshader_indirect -memory 2048 -cores 2 -accel auto > /tmp/busicare-android16/emulator.log 2>&1 &
+          EMULATOR_PID=$!
+          echo "$EMULATOR_PID" > /tmp/busicare-android16/emulator.pid
           adb start-server
-          adb wait-for-device
+
+          # Bound ADB discovery so a missing emulator transport cannot hang the job.
+          DEVICE_READY=0
+          for i in $(seq 1 90); do
+            if adb devices | grep -qE '^emulator-[0-9]+[[:space:]]+device$'; then
+              DEVICE_READY=1
+              break
+            fi
+            if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+              echo "Android emulator process exited before ADB connected"
+              break
+            fi
+            sleep 2
+          done
+          if [ "$DEVICE_READY" != "1" ]; then
+            adb devices -l > /tmp/busicare-android16/adb-devices.txt || true
+            cat /tmp/busicare-android16/emulator.log
+            echo "ADB did not detect the Android 16 emulator within 180 seconds"
+            exit 1
+          fi
+
+          DEVICE="$(adb devices | awk '/^emulator-[0-9]+[[:space:]]+device$/ {print $1; exit}')"
+          echo "ADB device detected: $DEVICE"
           BOOTED=0
           for i in $(seq 1 120); do
-            STATE="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            STATE="$(timeout 10s adb -s "$DEVICE" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
             if [ "$STATE" = "1" ]; then BOOTED=1; break; fi
+            if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+              echo "Android emulator process exited during boot"
+              break
+            fi
             sleep 5
           done
           if [ "$BOOTED" != "1" ]; then
+            adb devices -l > /tmp/busicare-android16/adb-devices.txt || true
             cat /tmp/busicare-android16/emulator.log
-            adb logcat -d -t 4000 > /tmp/busicare-android16/logcat.txt || true
-            echo "Android 16 emulator boot timed out after 10 minutes"
+            timeout 15s adb -s "$DEVICE" logcat -d -t 4000 > /tmp/busicare-android16/logcat.txt 2>&1 || true
+            echo "Android 16 emulator did not complete boot within 10 minutes"
             exit 1
           fi
           echo "Emulator booted; installing APK"
