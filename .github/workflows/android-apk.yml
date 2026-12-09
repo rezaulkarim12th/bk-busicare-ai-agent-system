@@ -55,7 +55,10 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Install Capacitor Android tooling
-        run: npm install --no-save --package-lock=false @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/assets@3
+        timeout-minutes: 8
+        run: |
+          set -Eeuo pipefail
+          npm install --no-save --package-lock=false --no-audit --no-fund --legacy-peer-deps --fetch-retries=2 --fetch-timeout=120000 --verbose @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/assets@3
 
       - name: Build web application for Android assets
         env:
