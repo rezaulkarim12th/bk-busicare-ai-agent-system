@@ -10,7 +10,13 @@ extraMetadata:
   main: electron-main.cjs
 win:
   target:
-    - target: portable
+    - target: nsis
       arch:
         - x64
-  artifactName: BK-BusiCare-One-Windows-${version}.${ext}
+  artifactName: BK-BusiCare-One-Windows-${version}-Setup.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true

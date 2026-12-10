@@ -1,12 +1,24 @@
-name: BK-BusiCare One Windows Build
+name: BK-BusiCare One Windows Installer
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/windows-desktop.yml'
+      - 'electron-main.cjs'
+      - 'electron-preload.cjs'
+      - 'electron-builder.yml'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'src/**'
+      - 'tests/**'
+      - 'index.html'
+      - 'vite.config.js'
   push:
     branches: [main]
     paths:
       - '.github/workflows/windows-desktop.yml'
-      - 'capacitor.config.json'
       - 'electron-main.cjs'
       - 'electron-preload.cjs'
       - 'electron-builder.yml'
@@ -22,30 +34,66 @@ permissions:
 
 jobs:
   windows:
+    name: Build, install, launch and uninstall Windows NSIS package
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+
       - name: Install locked dependencies
         run: npm ci
+
       - name: Run project tests
         run: npm test
+
       - name: Install Windows packaging tools
         run: npm install --no-save --package-lock=false electron electron-builder
+
       - name: Build portable web assets
         run: npm run build -- --base ./
-      - name: Package Windows x64 portable application
-        run: npx electron-builder --win portable --x64 --config electron-builder.yml
+
+      - name: Package Windows x64 NSIS installer
+        run: npx electron-builder --win nsis --x64 --config electron-builder.yml
+
+      - name: Install, launch and uninstall packaged application
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $installer = Get-ChildItem 'release/*.exe' | Where-Object { $_.Name -notmatch 'Uninstall' } | Select-Object -First 1
+          if (-not $installer) { throw 'NSIS installer executable was not produced.' }
+
+          $installDir = Join-Path $env:RUNNER_TEMP 'BK-BusiCare-One-Install-Test'
+          if (Test-Path $installDir) { Remove-Item $installDir -Recurse -Force }
+          $install = Start-Process -FilePath $installer.FullName -ArgumentList @('/S', "/D=$installDir") -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Silent installer failed with exit code $($install.ExitCode)." }
+
+          $appExe = Join-Path $installDir 'BK-BusiCare One.exe'
+          if (-not (Test-Path $appExe)) { throw "Installed application executable not found at $appExe" }
+
+          $app = Start-Process -FilePath $appExe -PassThru
+          Start-Sleep -Seconds 12
+          $app.Refresh()
+          if ($app.HasExited) { throw "Installed application exited during launch smoke test (code $($app.ExitCode))." }
+          Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+
+          $uninstaller = Get-ChildItem $installDir -Filter '*Uninstall*.exe' -Recurse | Select-Object -First 1
+          if (-not $uninstaller) { throw 'NSIS uninstaller executable was not found.' }
+          $uninstall = Start-Process -FilePath $uninstaller.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($uninstall.ExitCode -ne 0) { throw "Silent uninstaller failed with exit code $($uninstall.ExitCode)." }
+          if (Test-Path $appExe) { throw 'Application executable remains after uninstall.' }
+          Write-Host 'WINDOWS_INSTALL_SMOKE_TEST_PASS: install, launch, and uninstall verified.'
+
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: BK-BusiCare-One-Windows-x64
+          name: BK-BusiCare-One-Windows-NSIS-x64
           path: release/*.exe
           if-no-files-found: error
           retention-days: 30
