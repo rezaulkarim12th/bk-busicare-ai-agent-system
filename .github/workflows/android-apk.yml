@@ -344,8 +344,31 @@ jobs:
             echo "Fatal exception, ANR, or native fatal signal detected for $APP_ID"
             exit 1
           fi
-          timeout 30s adb shell screencap -p /sdcard/busicare-android16.png
-          timeout 30s adb pull /sdcard/busicare-android16.png /tmp/busicare-android16/screenshot.png
+          echo "Capturing emulator screenshot as best-effort evidence"
+          SCREENSHOT_OK=0
+          for attempt in 1 2 3; do
+            if timeout 30s adb exec-out screencap -p > /tmp/busicare-android16/screenshot.png 2>/tmp/busicare-android16/screenshot-error.txt; then
+              if python3 - <<'PY'
+          from pathlib import Path
+          image = Path("/tmp/busicare-android16/screenshot.png")
+          data = image.read_bytes() if image.exists() else b""
+          if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+              raise SystemExit("Screenshot output is not a valid PNG")
+          print(f"Screenshot captured: {len(data)} bytes")
+          PY
+              then
+                SCREENSHOT_OK=1
+                break
+              fi
+            fi
+            echo "Screenshot attempt $attempt/3 failed; reconnecting ADB"
+            adb reconnect || true
+            sleep 5
+          done
+          if [ "$SCREENSHOT_OK" != "1" ]; then
+            echo "::warning::Screenshot capture unavailable; app launch, process survival and crash checks remain the required smoke-test gates."
+            cat /tmp/busicare-android16/screenshot-error.txt 2>/dev/null || true
+          fi
           echo "ANDROID16_SMOKE_TEST_PASS: install, launcher resolution, resumed activity, process survival and fatal-exception check passed."
 
       - name: Upload Android 16 emulator evidence
