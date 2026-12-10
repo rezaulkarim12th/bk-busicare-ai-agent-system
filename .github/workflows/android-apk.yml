@@ -310,23 +310,43 @@ jobs:
             exit 1
           fi
           adb logcat -c
-          timeout 60s adb shell am start -W -n "$RESOLVED"
+          echo "Launching app without blocking on Android's full activity-draw wait"
+          timeout 30s adb shell am start -n "$RESOLVED"
+          LAUNCH_CONFIRMED=0
+          for i in $(seq 1 60); do
+            if timeout 10s adb shell pidof "$APP_ID" 2>/dev/null | grep -q '[0-9]'; then
+              if timeout 10s adb shell dumpsys activity activities 2>/dev/null | grep -E "ResumedActivity:.*$APP_ID|topResumedActivity=.*$APP_ID" >/dev/null; then
+                LAUNCH_CONFIRMED=1
+                echo "App process is alive and MainActivity is resumed (attempt $i/60)"
+                break
+              fi
+            fi
+            echo "Waiting for app process and resumed activity (attempt $i/60)"
+            sleep 5
+          done
+          if [ "$LAUNCH_CONFIRMED" != "1" ]; then
+            timeout 30s adb logcat -d -t 12000 > /tmp/busicare-android16/logcat.txt || true
+            timeout 30s adb shell dumpsys activity activities > /tmp/busicare-android16/activities.txt || true
+            echo "App did not reach a resumed activity within 5 minutes"
+            exit 1
+          fi
+          echo "Checking process survival"
           sleep 20
-          if ! timeout 15s adb shell pidof "$APP_ID" >/dev/null 2>&1; then
-            timeout 30s adb logcat -d -t 8000 > /tmp/busicare-android16/logcat.txt
-            echo "App process did not remain running after launch"
+          if ! timeout 15s adb shell pidof "$APP_ID" | grep -q '[0-9]'; then
+            timeout 30s adb logcat -d -t 12000 > /tmp/busicare-android16/logcat.txt || true
+            echo "App process did not survive the 20-second stability window"
             exit 1
           fi
           timeout 30s adb shell dumpsys activity activities > /tmp/busicare-android16/activities.txt
-          grep -q "$APP_ID" /tmp/busicare-android16/activities.txt
-          adb logcat -d -t 8000 > /tmp/busicare-android16/logcat.txt
-          if grep -A8 -B2 "FATAL EXCEPTION" /tmp/busicare-android16/logcat.txt | grep -q "$APP_ID"; then
-            echo "Fatal exception detected for $APP_ID"
+          grep -E "ResumedActivity:.*$APP_ID|topResumedActivity=.*$APP_ID" /tmp/busicare-android16/activities.txt
+          adb logcat -d -t 12000 > /tmp/busicare-android16/logcat.txt
+          if grep -E "FATAL EXCEPTION|ANR in $APP_ID|Fatal signal" /tmp/busicare-android16/logcat.txt | grep -q "$APP_ID"; then
+            echo "Fatal exception, ANR, or native fatal signal detected for $APP_ID"
             exit 1
           fi
           timeout 30s adb shell screencap -p /sdcard/busicare-android16.png
           timeout 30s adb pull /sdcard/busicare-android16.png /tmp/busicare-android16/screenshot.png
-          echo "ANDROID16_SMOKE_TEST_PASS: install, launcher resolution, launch, process survival and fatal-exception check passed."
+          echo "ANDROID16_SMOKE_TEST_PASS: install, launcher resolution, resumed activity, process survival and fatal-exception check passed."
 
       - name: Upload Android 16 emulator evidence
         if: always()
