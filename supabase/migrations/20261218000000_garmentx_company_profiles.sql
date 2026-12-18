@@ -13,7 +13,7 @@ create table if not exists public.company_profiles (
     'exporter','supplier','service_provider','other'
   )),
   business_email text not null check (
-    char_length(business_email) <= 254 and business_email ~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}$'
+    char_length(business_email) <= 254 and position('@' in business_email) > 1 and position('.' in split_part(business_email, '@', 2)) > 1
   ),
   contact_name text not null check (char_length(trim(contact_name)) between 2 and 120),
   preferred_language text not null default 'en' check (preferred_language in ('en','bn')),
