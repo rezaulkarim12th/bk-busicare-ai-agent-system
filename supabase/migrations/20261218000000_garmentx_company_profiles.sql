@@ -127,6 +127,11 @@ language plpgsql
 set search_path = ''
 as $$
 begin
+  -- Security-definer RPCs run with their trusted owner role and may transition status.
+  if current_user in ('postgres', 'service_role') then
+    new.updated_at := now();
+    return new;
+  end if;
   if new.id is distinct from old.id
      or new.workspace_id is distinct from old.workspace_id
      or new.created_by is distinct from old.created_by
