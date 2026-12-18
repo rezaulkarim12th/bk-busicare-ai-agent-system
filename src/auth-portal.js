@@ -272,6 +272,7 @@ if (hasUrl !== hasKey) {
   document.head.appendChild(responsiveStyle);
 
   let session = null;
+  let companyProfile = null;
   let workspaces = [];
   let activeId = '';
   let activeRole = '';
@@ -378,6 +379,11 @@ if (hasUrl !== hasKey) {
     workspaces = (r.data || []).map(x => ({ id: x.workspaces.id, name: x.workspaces.name, role: x.role }));
     if (!workspaces.some(x => x.id === activeId)) activeId = workspaces[0]?.id || '';
   }
+  async function loadCompanyProfile() {
+    const r = await supabase.from('company_profiles').select('id,legal_name,display_name,country_code,business_type,business_email,contact_name,preferred_language,business_address,website_url,public_description,business_phone,capability_tags,export_markets,verification_status').eq('workspace_id',activeId).maybeSingle();
+    if (r.error) throw r.error;
+    companyProfile = r.data || null;
+  }
   async function loadRecords() {
     const [l,c] = await Promise.all([
       supabase.from('leads').select('id,name,company,service,phone,email,status,value,follow_up,notes,created_at,updated_at').eq('workspace_id',activeId).order('created_at',{ascending:false}),
@@ -398,10 +404,14 @@ if (hasUrl !== hasKey) {
     const w = workspaces.find(x => x.id === activeId);
     if (!w) return;
     activeRole = w.role;
-    const nav = ['Dashboard','Leads','Content Planner','AI Content Studio','Team'];
+    const nav = ['Dashboard','Company','Leads','Content Planner','AI Content Studio','Team'];
     let body = '';
-    if (page === 'Dashboard') {
-      body = '<h2>Workspace Overview</h2><div style="display:flex;gap:14px;flex-wrap:wrap"><div style="padding:18px;background:#edf5f0;border-radius:10px">Total Leads<br><strong style="font-size:28px">' + leads.length + '</strong></div><div style="padding:18px;background:#edf5f0;border-radius:10px">Open Pipeline<br><strong style="font-size:28px">BDT ' + leads.filter(x=>!['Won','Lost'].includes(x.status)).reduce((a,x)=>a+Number(x.value||0),0).toLocaleString('en-BD') + '</strong></div><div style="padding:18px;background:#edf5f0;border-radius:10px">Content Items<br><strong style="font-size:28px">' + contentItems.length + '</strong></div></div><p>Your data is isolated in Supabase Cloud by workspace-level Row Level Security (RLS).</p>';
+    if (page === 'Company') {
+      const p = companyProfile || {};
+      const canEdit = activeRole === 'owner' || activeRole === 'admin';
+      body = '<h2>GarmentX One · Company Profile</h2><p>Company information is stored in this workspace and protected by row-level security.</p>' + (p.id ? '<p><b>Verification status:</b> ' + safe(p.verification_status) + '</p>' : '<p>No company profile has been registered for this workspace yet.</p>') + (canEdit ? '<form id="company-profile-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">' + field('Legal company name','legal_name','text',true,p.legal_name||'') + field('Display name','display_name','text',true,p.display_name||'') + '<label>Country<select name="country_code" required style="display:block;width:100%;padding:10px"><option value="BD"'+(p.country_code==='BD'?' selected':'')+'>Bangladesh</option><option value="CN"'+(p.country_code==='CN'?' selected':'')+'>China</option><option value="IN"'+(p.country_code==='IN'?' selected':'')+'>India</option><option value="PK"'+(p.country_code==='PK'?' selected':'')+'>Pakistan</option><option value="TR"'+(p.country_code==='TR'?' selected':'')+'>Türkiye</option><option value="US"'+(p.country_code==='US'?' selected':'')+'>United States</option><option value="GB"'+(p.country_code==='GB'?' selected':'')+'>United Kingdom</option><option value="OTHER"'+(p.country_code==='OTHER'?' selected':'')+'>Other (select valid ISO code in profile settings)</option></select></label><label>Business type<select name="business_type" required style="display:block;width:100%;padding:10px">' + [['garment_factory','Garment factory'],['manufacturer','Manufacturer'],['buying_house','Buying house'],['brand_retailer','Brand / retailer'],['exporter','Exporter'],['supplier','Supplier'],['service_provider','Service provider'],['other','Other']].map(([v,l])=>'<option value="'+v+'"'+(p.business_type===v?' selected':'')+'>'+l+'</option>').join('') + '</select></label>' + field('Business email','business_email','email',true,p.business_email||'') + field('Contact person','contact_name','text',true,p.contact_name||'') + field('Phone','business_phone','tel',false,p.business_phone||'') + field('Website','website_url','url',false,p.website_url||'') + field('Preferred language (en/bn)','preferred_language','text',true,p.preferred_language||'en') + '<label style="grid-column:1/-1">Business address<textarea name="business_address" maxlength="500" style="display:block;width:100%;padding:10px">'+safe(p.business_address||'')+'</textarea></label><label style="grid-column:1/-1">Company overview<textarea name="public_description" maxlength="3000" style="display:block;width:100%;padding:10px">'+safe(p.public_description||'')+'</textarea></label><label style="grid-column:1/-1">Capabilities (comma-separated)<input name="capability_tags" value="'+safe((p.capability_tags||[]).join(', '))+'" style="display:block;width:100%;padding:10px"></label><label style="grid-column:1/-1">Export markets (comma-separated)<input name="export_markets" value="'+safe((p.export_markets||[]).join(', '))+'" style="display:block;width:100%;padding:10px"></label><button style="grid-column:1/-1">Save company profile</button></form>' : '<p>Only workspace owners and admins can edit the company profile.</p>') + (p.id && canEdit && p.verification_status !== 'pending' && p.verification_status !== 'verified' ? '<form id="company-verification-form" style="margin-top:16px"><label>Verification note<textarea name="note" maxlength="2000" style="display:block;width:100%;padding:10px"></textarea></label><button>Submit for verification</button><p>Official documents are not uploaded in this version.</p></form>' : '');
+    } else if (page === 'Dashboard') {
+      body = '<h2>Workspace Overview</h2><p><b>GarmentX One Company:</b> ' + safe(companyProfile?.display_name || 'Not registered') + ' · ' + safe(companyProfile?.verification_status || 'not_submitted') + '</p><div style="display:flex;gap:14px;flex-wrap:wrap"><div style="padding:18px;background:#edf5f0;border-radius:10px">Total Leads<br><strong style="font-size:28px">' + leads.length + '</strong></div><div style="padding:18px;background:#edf5f0;border-radius:10px">Open Pipeline<br><strong style="font-size:28px">BDT ' + leads.filter(x=>!['Won','Lost'].includes(x.status)).reduce((a,x)=>a+Number(x.value||0),0).toLocaleString('en-BD') + '</strong></div><div style="padding:18px;background:#edf5f0;border-radius:10px">Content Items<br><strong style="font-size:28px">' + contentItems.length + '</strong></div></div><p>Your data is isolated in Supabase Cloud by workspace-level Row Level Security (RLS).</p>';
     } else if (page === 'Leads') {
       body = '<h2>Lead Management</h2>' + (activeRole==='viewer'?'<p>Read-only access</p>':'<form id="lead-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">' + field('Name','name','text',true,'') + field('Company','company','text',false,'') + field('Service','service','text',false,'Digital Marketing') + field('Phone','phone','tel',false,'') + field('Email','email','email',false,'') + field('Value (BDT)','value','number',false,'0') + field('Follow-up date','follow_up','date',false,'') + '<label style="grid-column:1/-1">Notes<textarea name="notes" maxlength="4000" style="display:block;width:100%;padding:10px"></textarea></label><button style="grid-column:1/-1">Add Lead</button></form>') + '<div style="overflow:auto;margin-top:16px"><table style="width:100%;border-collapse:collapse"><thead><tr><th>Name</th><th>Service</th><th>Status</th><th>Value</th><th>Actions</th></tr></thead><tbody>' + leadRows() + '</tbody></table></div>';
     } else if (page === 'Content Planner') {
@@ -432,6 +442,25 @@ if (hasUrl !== hasKey) {
       bindDataActions();
     });
     if (page === 'Team') loadMembers();
+    const companyForm = root.querySelector('#company-profile-form');
+    if (companyForm) companyForm.onsubmit = async e => {
+      e.preventDefault();
+      const f = new FormData(companyForm);
+      const country = String(f.get('country_code')||'').trim().toUpperCase();
+      const payload = {workspace_id:activeId,legal_name:String(f.get('legal_name')||'').trim(),display_name:String(f.get('display_name')||'').trim(),country_code:country,business_type:String(f.get('business_type')||''),business_email:String(f.get('business_email')||'').trim().toLowerCase(),contact_name:String(f.get('contact_name')||'').trim(),preferred_language:String(f.get('preferred_language')||'en').trim(),business_address:String(f.get('business_address')||'').trim(),website_url:String(f.get('website_url')||'').trim(),public_description:String(f.get('public_description')||'').trim(),business_phone:String(f.get('business_phone')||'').trim(),capability_tags:String(f.get('capability_tags')||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,30),export_markets:String(f.get('export_markets')||'').split(',').map(x=>x.trim()).filter(Boolean).slice(0,30)};
+      if (!/^[A-Z]{2}$/.test(country) || !['en','bn'].includes(payload.preferred_language)) return note('Use a valid two-letter ISO country code and language en or bn.',true);
+      const r = companyProfile ? await supabase.from('company_profiles').update(payload).eq('workspace_id',activeId) : await supabase.from('company_profiles').insert({...payload,created_by:session.user.id});
+      if (r.error) return note(r.error.message,true);
+      await loadCompanyProfile(); portalView(); note('Company profile saved.');
+    };
+    const verifyForm = root.querySelector('#company-verification-form');
+    if (verifyForm) verifyForm.onsubmit = async e => {
+      e.preventDefault();
+      const noteText = String(new FormData(verifyForm).get('note')||'').trim();
+      const r = await supabase.rpc('submit_company_verification',{target_workspace:activeId,target_note:noteText});
+      if (r.error) return note(r.error.message,true);
+      await loadCompanyProfile(); portalView(); note('Verification request submitted. Document upload is not enabled yet.');
+    };
     bindDataActions();
   }
   async function loadMembers() {
@@ -454,7 +483,7 @@ if (hasUrl !== hasKey) {
   async function refresh() {
     if (busy) return;
     busy = true;
-    try { await loadRecords(); portalView(); }
+    try { await Promise.all([loadRecords(),loadCompanyProfile()]); portalView(); }
     catch (err) { card('<b>Workspace data error</b><p>' + safe(err.message || 'Unable to load workspace data.') + '</p><p data-note></p>'); }
     finally { busy = false; }
   }
