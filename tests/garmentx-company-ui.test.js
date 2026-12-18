@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 const html = await readFile(new URL('../garmentx-company.html', import.meta.url), 'utf8');
 
 test('GarmentX company registration prototype exposes the three company workspace views', () => {
-  assert.match(html, /Company Registration &amp; Verification/);
+  assert.match(html, /Company Registration & Verification/);
   assert.match(html, /data-tab="register"/);
   assert.match(html, /data-tab="profile"/);
   assert.match(html, /data-tab="verification"/);
