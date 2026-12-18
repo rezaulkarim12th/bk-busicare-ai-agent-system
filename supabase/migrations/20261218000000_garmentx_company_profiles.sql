@@ -76,7 +76,7 @@ grant update (
   public_description, business_phone, capability_tags, export_markets
 ) on public.company_profiles to authenticated;
 
-grant select, insert on table public.company_verification_requests to authenticated;
+grant select on table public.company_verification_requests to authenticated;
 
 drop policy if exists "workspace members can view company profiles" on public.company_profiles;
 create policy "workspace members can view company profiles"
@@ -103,22 +103,9 @@ create policy "workspace admins can view verification requests"
 on public.company_verification_requests for select to authenticated
 using (private.has_workspace_role(workspace_id, array['owner','admin']));
 
+-- End users cannot insert verification requests directly. Submission must use
+-- submit_company_verification() so the profile status and audit event commit atomically.
 drop policy if exists "workspace admins can submit verification requests" on public.company_verification_requests;
-create policy "workspace admins can submit verification requests"
-on public.company_verification_requests for insert to authenticated
-with check (
-  private.has_workspace_role(workspace_id, array['owner','admin'])
-  and submitted_by = auth.uid()
-  and status = 'pending'
-  and reviewer_user_id is null
-  and reviewed_at is null
-  and exists (
-    select 1 from public.company_profiles p
-    where p.id = company_profile_id
-      and p.workspace_id = company_verification_requests.workspace_id
-      and p.verification_status in ('not_submitted','rejected')
-  )
-);
 
 -- Workspace admins may edit descriptive fields, never verification state or tenant identity.
 create or replace function private.guard_company_profile_update()
@@ -195,7 +182,7 @@ begin
   return new_request_id;
 end;
 $$;
-revoke all on function public.submit_company_verification(uuid, text) from public, anon;
+revoke all on function public.submit_company_verification(uuid, text) from public, anon, authenticated;
 grant execute on function public.submit_company_verification(uuid, text) to authenticated;
 
 -- Reviewer decisions are service-role-only until a separately governed platform-reviewer
