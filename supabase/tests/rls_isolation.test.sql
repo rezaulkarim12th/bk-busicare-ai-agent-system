@@ -185,12 +185,11 @@ select is((select count(*)::integer from public.audit_events), 0,
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
 insert into public.company_profiles (
   workspace_id, legal_name, display_name, country_code, business_type,
-  business_email, contact_name, created_by
+  business_email, contact_name
 ) values (
   'aaaaaaaa-0000-4000-8000-000000000001',
   'Tenant A Garments Limited', 'Tenant A Garments', 'BD', 'garment_factory',
-  'compliance@example.invalid', 'Test Owner',
-  '10000000-0000-4000-8000-000000000001'
+  'compliance@example.invalid', 'Test Owner'
 );
 select is((select count(*)::integer from public.company_profiles
   where workspace_id = 'aaaaaaaa-0000-4000-8000-000000000001'), 1,
