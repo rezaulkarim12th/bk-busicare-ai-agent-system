@@ -1014,3 +1014,115 @@ header{border-bottom:1px solid var(--line)}.eyebrow{color:#88734e}h1,h2,h3{color
 .text-btn{color:#985b50}.empty-panel{background:#fbfaf6;border-color:#dcded2}footer{border-top:1px solid var(--line);color:#85877c}
 :focus-visible{outline:3px solid #a98753;outline-offset:2px}
 @media(max-width:700px){.sidebar{background:linear-gradient(180deg,#123a2b,#174b38)!important}.sidebar .nav.active{background:#e9e2d2!important;color:#183d2d!important;border-color:#d5c7a9!important}.sidebar .nav.active span{background:#174b38!important;color:#f3eee2!important}.welcome{border-radius:14px}}
+
+
+/* BK-BusiCare One — Approved high-readability theme: Off-White / Deep Teal / Charcoal / Gold.
+   UI-only overrides. Existing routes, modules, forms, data attributes and event handlers remain unchanged. */
+:root{
+  color-scheme:light;
+  --ink:#17212B;
+  --muted:#596675;
+  --line:#E2E8F0;
+  --surface:#FFFFFF;
+  --canvas:#F8FAFC;
+  --bk-primary:#0F766E;
+  --bk-primary-dark:#115E59;
+  --bk-primary-soft:#E6F4F1;
+  --bk-text:#17212B;
+  --bk-heading:#111827;
+  --bk-gold:#D4AF37;
+  --bk-gold-soft:#F8F1D9;
+  --forest:#0F766E;
+  --forest-deep:#115E59;
+  --forest-mid:#0F766E;
+  --green:#0F766E;
+  --green-dark:#115E59;
+}
+html,body,.layout,.main{background:#F8FAFC!important;color:#17212B}
+body{font-family:Inter,'Hind Siliguri',Arial,sans-serif}
+h1,h2,h3,.planner-module-head h2{color:#111827}
+.eyebrow{color:#596675}
+header,footer{border-color:#E2E8F0}
+.sidebar{
+  background:linear-gradient(180deg,#115E59 0%,#0F766E 100%)!important;
+  color:#FFFFFF;box-shadow:7px 0 25px #0F766E18
+}
+.brand b,.workspace strong{color:#FFFFFF}
+.brand small,.workspace,.side-foot{color:#D7EEEA}
+.workspace{border-top-color:#FFFFFF30}
+.nav,.sidebar .nav{color:#E8F5F3}
+.nav span,.sidebar .nav span{color:#F4D77A}
+.nav:hover,.sidebar .nav:hover{
+  background:#FFFFFF1A!important;color:#FFFFFF!important;border-color:#FFFFFF35!important
+}
+.nav.active,.sidebar .nav.active{
+  background:#D4AF37!important;color:#17212B!important;
+  border:1px solid #E7CB70!important;box-shadow:0 5px 15px #073F3B35!important
+}
+.nav.active span,.sidebar .nav.active span{
+  background:#FFFFFF!important;color:#115E59!important
+}
+.logo,.avatar{
+  background:#FFFFFF!important;color:#115E59!important;border:1px solid #D4AF37!important
+}
+.welcome{
+  background:radial-gradient(circle at 84% 15%,#D4AF3730,transparent 28%),linear-gradient(115deg,#115E59 0%,#0F766E 100%)!important;
+  border:1px solid #D4AF37!important;color:#FFFFFF;
+  box-shadow:0 12px 28px #0F766E20
+}
+.welcome h2,.welcome .light{color:#FFFFFF}
+.welcome .eyebrow{color:#F8E9B5}
+.welcome p{color:#E5F3F1}
+.welcome-mark{color:#FFFFFF35}
+.stat,.panel,.store-card,.planner-nav,.table-wrap,.content-card,.empty-panel{
+  background:#FFFFFF;border-color:#E2E8F0;box-shadow:0 5px 18px #17212B0A
+}
+.stat span,.stat small,.muted,.section-head p{color:#596675}
+.stat strong{color:#111827}
+.stat:before{background:linear-gradient(180deg,#D4AF37,#B78D19)}
+.primary,.primary:hover{
+  background:#0F766E!important;color:#FFFFFF!important;
+  border:1px solid #0F766E!important;box-shadow:0 4px 12px #0F766E25
+}
+.secondary{
+  background:#E6F4F1!important;color:#115E59!important;border:1px solid #B8DDD7!important
+}
+.secondary:hover{background:#D6ECE8!important}
+th{background:#F1F5F9;color:#475569}
+td,th{border-bottom-color:#E2E8F0}
+tbody tr:hover{background:#F8FAFC}
+.pill{background:#E6F4F1;color:#115E59;border:1px solid #B8DDD7}
+.notice{background:#F8F1D9;border:1px solid #E8D99E;color:#17212B}
+.notice p{color:#475569}
+.stage{background:#F1F5F9;border:1px solid #E2E8F0}
+.stage-title{color:#17212B}
+.deal{background:#FFFFFF;border-color:#E2E8F0}
+.form label,.panel label{color:#475569}
+.form input,.form select,.panel input,.filters input,.filters select,.deal select{
+  background:#FFFFFF;color:#17212B;border-color:#CBD5E1
+}
+.form input:focus,.form select:focus,.panel input:focus,.filters input:focus,.filters select:focus{
+  border-color:#0F766E;box-shadow:0 0 0 3px #0F766E24
+}
+.bar{background:#E2E8F0}
+.bar i{background:linear-gradient(90deg,#0F766E,#D4AF37)}
+.planner-tab{background:#F8FAFC;color:#17212B;border-color:#E2E8F0}
+.planner-tab.active{background:#E6F4F1;color:#115E59;border-color:#0F766E;box-shadow:inset 3px 0 #0F766E}
+.planner-tab small,.planner-items li{color:#596675}
+#planner-brief-output,#copilot-output{background:#FFFFFF;color:#17212B;border-color:#CBD5E1}
+.store-art{background:linear-gradient(135deg,#115E59,#0F766E);color:#F8E9B5}
+.store-quantity button{background:#E6F4F1;color:#115E59;border-color:#B8DDD7}
+.page-subnav{background:#FFFFFF;border-color:#E2E8F0}
+.subnav-item{background:#F8FAFC;color:#17212B;border-color:#E2E8F0}
+.subnav-item.active,.subnav-item:hover{
+  background:#E6F4F1;color:#115E59;border-color:#0F766E
+}
+.text-btn{color:#9B3C36}
+:focus-visible{outline:3px solid #D4AF37!important;outline-offset:2px}
+@media(max-width:700px){
+  .sidebar{background:linear-gradient(180deg,#115E59,#0F766E)!important}
+  .sidebar .nav{background:#115E59!important;color:#FFFFFF!important}
+  .sidebar .nav.active{background:#D4AF37!important;color:#17212B!important}
+  .sidebar .nav.active span{background:#FFFFFF!important;color:#115E59!important}
+  .welcome{background:linear-gradient(115deg,#115E59,#0F766E)!important}
+}
