@@ -35,7 +35,7 @@ permissions:
 jobs:
   windows:
     name: Build, install, launch and uninstall Windows NSIS package
-    runs-on: windows-latest
+    runs-on: [self-hosted, windows, x64]
     timeout-minutes: 35
     steps:
       - name: Checkout source
@@ -69,9 +69,9 @@ jobs:
           $installer = Get-ChildItem 'release/*.exe' | Where-Object { $_.Name -notmatch 'Uninstall' } | Select-Object -First 1
           if (-not $installer) { throw 'NSIS installer executable was not produced.' }
 
-          $installDir = Join-Path $env:RUNNER_TEMP 'BK-BusiCare-One-Install-Test'
+          $installDir = "C:\BK-BusiCare-One-Smoke-$env:GITHUB_RUN_ID"
           if (Test-Path $installDir) { Remove-Item $installDir -Recurse -Force }
-          $install = Start-Process -FilePath $installer.FullName -ArgumentList @('/S', "/D=$installDir") -Wait -PassThru
+          $install = Start-Process -FilePath $installer.FullName -ArgumentList @('/S', "/D=`"$installDir`"") -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "Silent installer failed with exit code $($install.ExitCode)." }
 
           $appExe = Join-Path $installDir 'BK-BusiCare One.exe'
