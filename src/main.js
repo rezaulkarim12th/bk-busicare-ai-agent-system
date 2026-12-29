@@ -63,7 +63,7 @@ function save(){
 function money(n){return 'BDT '+Number(n||0).toLocaleString('en-BD')}
 function csvCell(value){const raw=String(value??'');const safe=/^[\u0000-\u0020\uFEFF\u200B-\u200D\u2060]*[=+@-]/.test(raw)?"'"+raw:raw;return '"'+safe.replaceAll('"','""')+'"'}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-const nav=[['Dashboard','▦'],['Leads','◉'],['Sales Pipeline','⇢'],['Content Planner','▤'],['Store','▣'],['Reports','▥'],['Settings','⚙']];
+const nav=[['Dashboard','▦'],['Leads','◉'],['Sales Pipeline','⇢'],['Content Planner','▤'],['Store','▣'],['Microsoft Business Suite','▣'],['Reports','▥'],['Settings','⚙']];
 
 const submenuItems={
   'Dashboard':['Overview','Follow-ups','Recent Leads'],
@@ -71,6 +71,7 @@ const submenuItems={
   'Sales Pipeline':['Pipeline Overview','New','Contacted','Proposal','Won','Lost'],
   'Content Planner':['Planner Modules','Planning Brief','AI Copilot','Content Calendar'],
   'Store':['Catalogue','Categories','Demo Cart'],
+  'Microsoft Business Suite':['Microsoft 365','Excel Automation','OneDrive','Outlook','Microsoft Teams','Power BI','Power Automate','Integration Status'],
   'Reports':['Sales Summary','Lead Status','Export'],
   'Settings':['Workspace','Data Backup','SaaS Capabilities']
 };
@@ -88,6 +89,7 @@ function activateSubmenu(label){
     'Pipeline Overview':'#pipeline-overview','New':'#pipeline-stage-new','Contacted':'#pipeline-stage-contacted','Proposal':'#pipeline-stage-proposal','Won':'#pipeline-stage-won','Lost':'#pipeline-stage-lost',
     'Planner Modules':'#planner-modules','Planning Brief':'#planner-brief-form','AI Copilot':'#planner-copilot','Content Calendar':'#content-calendar',
     'Catalogue':'#store-catalogue','Categories':'#store-catalogue','Demo Cart':'#store-cart',
+    'Microsoft 365':'#ms-365','Excel Automation':'#ms-excel','OneDrive':'#ms-onedrive','Outlook':'#ms-outlook','Microsoft Teams':'#ms-teams','Power BI':'#ms-powerbi','Power Automate':'#ms-power-automate','Integration Status':'#ms-integration-status',
     'Sales Summary':'#report-summary','Lead Status':'#report-status','Export':'#export',
     'Workspace':'#workspace-settings','Data Backup':'#data-backup','SaaS Capabilities':'#saas-capabilities'
   };
@@ -106,10 +108,27 @@ if(page==='Leads')return `<div class="section-head"><div><h3>Lead Management</h3
 if(page==='Sales Pipeline'){const stages=['New','Contacted','Proposal','Won','Lost'];return `<div class="stats compact" id="pipeline-overview"><article class="stat"><span>Pipeline Value</span><strong>${money(data.leads.filter(l=>!['Won','Lost'].includes(l.status)).reduce((s,l)=>s+Number(l.value||0),0))}</strong></article><article class="stat"><span>Closed Won</span><strong>${data.leads.filter(l=>l.status==='Won').length}</strong></article><article class="stat"><span>Open Deals</span><strong>${data.leads.filter(l=>!['Won','Lost'].includes(l.status)).length}</strong></article></div><div class="board">${stages.map(s=>`<div class="stage" id="pipeline-stage-${s.toLowerCase()}"><div class="stage-title">${s}<span>${data.leads.filter(l=>l.status===s).length}</span></div>${data.leads.filter(l=>l.status===s).map(l=>`<article class="deal"><b>${esc(l.name)}</b><small>${esc(l.company||l.service)}</small><strong>${money(l.value)}</strong><select data-status="${esc(l.id)}">${stages.map(x=>`<option ${x===l.status?'selected':''}>${x}</option>`).join('')}</select></article>`).join('')||'<p class="empty">No deals</p>'}</div>`).join('')}</div>`}
 if(page==='Content Planner')return renderContentPlanner();
 if(page==='Store')return renderStore();
+if(page==='Microsoft Business Suite')return renderMicrosoftSuite();
 if(page==='Reports')return `<div class="stats" id="report-summary"><article class="stat"><span>Total Leads</span><strong>${data.leads.length}</strong></article><article class="stat"><span>Won</span><strong>${data.leads.filter(l=>l.status==='Won').length}</strong></article><article class="stat"><span>Lost</span><strong>${data.leads.filter(l=>l.status==='Lost').length}</strong></article><article class="stat"><span>Open Pipeline Value</span><strong>${money(data.leads.filter(l=>!['Won','Lost'].includes(l.status)).reduce((s,l)=>s+Number(l.value||0),0))}</strong></article></div><div class="panel" id="report-status"><h3>Lead Status Report</h3>${['New','Contacted','Proposal','Won','Lost'].map(s=>`<div class="report-row"><span>${s}</span><div class="bar"><i style="width:${data.leads.length?data.leads.filter(l=>l.status===s).length/data.leads.length*100:0}%"></i></div><b>${data.leads.filter(l=>l.status===s).length}</b></div>`).join('')}<button class="secondary" id="export">CSV Export</button></div>`;
 return `<div class="panel" id="workspace-settings"><h3>Workspace Settings</h3><label>Business / Workspace name<input id="workspace-name" value="${esc(data.workspace.name)}"></label><p class="muted">In this MVP, data is stored in this browser's Local Storage. Cross-device sync and multi-user login are not yet available.</p><button class="primary" id="save-settings">Save Settings</button><hr><h3 id="data-backup">Data Backup</h3><p class="muted">Download a JSON backup of leads, content, and workspace data. Restore a previously exported BK-BusiCare JSON backup here. Importing will replace the current data.</p><div class="actions"><button class="secondary" id="backup-export">JSON Backup Export</button><label class="secondary" for="backup-import" style="display:inline-flex;align-items:center;cursor:pointer">JSON Backup Import<input id="backup-import" type="file" accept="application/json,.json" style="display:none"></label></div><hr><h3 id="saas-capabilities">Planned SaaS Capabilities</h3><ul><li>Separate workspaces and data for each organization</li><li>Role-based access and team management</li><li>Subscription, billing, and usage limits</li><li>Secure cloud database and audit logs</li></ul></div>`;
 }
 
+
+function renderMicrosoftSuite(){
+  const modules=[
+    {id:'ms-365',name:'Microsoft 365',desc:'Word, Excel, PowerPoint and Microsoft 365 workspace links.',features:['Document workspace','Spreadsheet workspace','Presentation workspace']},
+    {id:'ms-excel',name:'Excel Automation',desc:'Excel templates, formulas, sales reports and spreadsheet workflows.',features:['Sales and lead report templates','Formula and data-cleaning workspace','CSV / XLSX workflow planning']},
+    {id:'ms-onedrive',name:'OneDrive',desc:'Cloud file storage and document sharing connection point.',features:['File and folder access','Document sharing','Backup workflow planning']},
+    {id:'ms-outlook',name:'Outlook',desc:'Email, calendar and business communication connection point.',features:['Mailbox connection','Calendar events','Business follow-up workflow']},
+    {id:'ms-teams',name:'Microsoft Teams',desc:'Team collaboration, meetings and notifications.',features:['Team workspace','Meeting links','Activity notifications']},
+    {id:'ms-powerbi',name:'Power BI',desc:'Business intelligence dashboards and visual reporting.',features:['Sales dashboard','Lead conversion analytics','Business performance reports']},
+    {id:'ms-power-automate',name:'Power Automate',desc:'Workflow automation for repetitive business tasks.',features:['Approval workflows','Task notifications','Cross-app automation']}
+  ];
+  return `<div class="welcome"><div><div class="eyebrow light">BK-BUSICARE / MICROSOFT</div><h2>Microsoft Business Suite</h2><p>Microsoft productivity and business integration workspace.</p></div><div class="welcome-mark">MS</div></div>
+  <div class="notice"><b>Integration status: Setup pending</b><p>This menu is the approved interface foundation only. No Microsoft account is connected, no files or emails are accessed, and no automation runs until secure OAuth setup, permissions, and acceptance tests are completed.</p></div>
+  <div class="store-grid">${modules.map(m=>`<article class="store-card" id="${m.id}"><div class="store-art">MS</div><span class="pill">Setup pending</span><h3>${m.name}</h3><p>${m.desc}</p><ul>${m.features.map(x=>`<li>${x}</li>`).join('')}</ul><button class="secondary" type="button" disabled title="OAuth integration is not configured">Connect Microsoft — Not Available Yet</button></article>`).join('')}</div>
+  <div class="panel" id="ms-integration-status"><h3>Integration Status</h3>${modules.map(m=>`<div class="report-row"><b>${m.name}</b><span class="pill">Not connected</span></div>`).join('')}<p class="muted">Next technical phase: Microsoft Entra app registration, least-privilege OAuth scopes, secure token storage, consent review, and end-to-end testing. No credentials should be entered into this app until that work is approved and implemented.</p></div>`;
+}
 
 function renderStore(){
   const count=Object.values(storeCart).reduce((sum,n)=>sum+n,0);
