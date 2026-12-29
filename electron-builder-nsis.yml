@@ -1,0 +1,23 @@
+appId: com.bkbusicare.desktop
+productName: BK-BusiCare One
+directories:
+  output: release-installer
+files:
+  - dist/**
+  - electron-main.cjs
+  - electron-preload.cjs
+extraMetadata:
+  main: electron-main.cjs
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: BK-BusiCare-One-Setup-${version}-${arch}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: BK-BusiCare One
