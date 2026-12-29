@@ -1,42 +1,49 @@
-# BK-BusiCare final delivery checklist
+# BK-BusiCare One — Final Release Checklist
 
-Reviewed: 2026-11-20
+Reviewed: 2026-12-30
 
-## Delivered MVP
-- [x] Responsive Vite application: Dashboard, Leads/CRM, Sales Pipeline, Content Planner, Reports and Settings.
-- [x] Lead create/edit/delete/search, status updates, pipeline metrics and follow-up queue.
-- [x] Content planning for Facebook, Instagram, TikTok, LinkedIn and YouTube.
-- [x] AI Copilot prompt builder with bounded inputs and explicit notice that live AI is not connected.
-- [x] CSV lead export with spreadsheet formula-injection mitigation.
-- [x] JSON backup/restore with structure validation, 2 MB import cap and persistence-failure recovery.
-- [x] Supabase Auth portal source for sign-in, registration, password recovery, workspace creation/switching, cloud Leads/Content CRUD and team management.
-- [x] Multi-tenant schema, role policies, audit events and RLS across five application tables.
-- [x] Team Edge Function source with JWT validation, owner/admin boundaries, exact-origin CORS allowlist, invitation quota and audited membership/role operations.
-- [x] Responsive styles and reproducible locked dependency installation.
+## Application and UI/UX
+- [x] 31 unique primary menu labels and registered routes.
+- [x] 23 non-core workspace modules with local record create/read/delete and export.
+- [x] Desktop navigation and mobile expandable drawer.
+- [x] Navy, gold and off-white visual system.
+- [x] Dashboard, Leads, Sales Pipeline, Content Planner, Store demo, Reports and Settings.
+- [x] Microsoft Business Suite planning sections.
+- [x] CSV export and validated JSON backup/restore.
+- [x] Navigation and UI regression suite: 68 passed, 0 failed on Windows CI run 52571755561.
 
-## Current CI evidence — feature head `46b97a7e2b9613dce5a5d033742ce7e42d29b7d8`
-- [x] Build, full dependency audit, Deno type-check, Node regression tests, JavaScript syntax checks and Vite production build: [Build run 44678286959](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/44678286959).
-- [x] Disposable local Supabase startup, migrations, pgTAP RLS isolation tests, service checks and cleanup: [Local Supabase run 44678286878](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/44678286878).
-- [x] Build deploy job skipped on feature branch as intended.
+## Web
+- [x] GitHub Pages build and deployment succeeded in run 52571755653.
+- [ ] Recheck the Pages workflow queued after signing-workflow update commit `def097f`.
+- [ ] Complete live browser authentication and cloud API acceptance tests.
 
-## Remote TEST project — verified
-- [x] Supabase project `BK-BusiCare-TEST`, ref `rmnoiwzkhjwmgxwkfdzb`, ACTIVE_HEALTHY.
-- [x] Migrations `20261120044848_multitenant_foundation` and `20261120044911_performance_hardening` applied.
-- [x] `workspaces`, `workspace_members`, `leads`, `content_items`, `audit_events` created with RLS enabled; currently zero rows.
-- [x] `manage-workspace-member` Edge Function deployed and ACTIVE (version 1).
-- [x] Temporary two-tenant SQL isolation check showed zero cross-workspace rows; transaction rolled back.
-- [ ] Set Edge Function secret `APP_ALLOWED_ORIGINS` to the exact deployed app HTTPS origin.
-- [ ] Configure Auth Site URL, redirect allowlist, SMTP and server-side password policy.
-- [ ] Execute live two-user/two-workspace Auth/API RLS tests and live JWT/CORS/invitation/quota/audit/rollback/role-boundary tests.
+## Windows
+- [x] Windows x64 build completed in run 52571755561.
+- [x] Artifact uploaded: `BK-BusiCare-One-Windows-0.2.0.exe`.
+- [x] Artifact SHA-256 recorded: `0fc760009b88115dd37ab1ff4e5e9b7d7361c3d0252a62405923ef70639be2d6`.
+- [ ] PR #49 NSIS installer build and install/launch/uninstall smoke test.
+- [ ] Verify Windows installer signature and installation behavior on a clean Windows device.
 
-## Hosting and release
-- [ ] Configure GitHub Pages and production repository secrets `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` for the intended production Supabase project.
-- [ ] Run a production build/deploy from `main` and verify HTTPS, redirects, browser console and auth flows.
-- [ ] Complete backup/restore drills, monitoring, privacy/accessibility/performance and independent security review.
-- [ ] Mark PR #1 ready and merge only after live TEST gates pass and the owner explicitly approves release.
+## Android
+- [ ] Signed release APK build and upload.
+- [ ] Verify keystore Base64 secret. The 2026-12-29 run failed at Base64 decode before Gradle build.
+- [x] Signing workflow updated in commit `def097f4bd94e8ff49eb4d8e6ea98f84f6823f49` to normalize whitespace, URL-safe Base64 and missing padding.
+- [ ] Manually dispatch the updated signed release workflow.
+- [ ] Confirm `apksigner verify --verbose` passes and record the APK SHA-256.
+- [ ] Android 16 emulator install/launch/crash smoke test and physical-device QA.
 
-## Not connected in this delivery
-Live AI provider/orchestration, Meta/Instagram/TikTok/LinkedIn/YouTube publishing, Meta/Google Ads, messaging, Shopify/WooCommerce, payments, subscription billing, scheduled jobs and external marketplace integrations are not implemented/connected. Provider accounts, OAuth approvals, API scopes, server-side secrets and additional backend work are required. Human approval must remain required for publishing, messaging, CRM mutations and ad spend.
+## Backend and integrations
+- [ ] Revalidate TEST Supabase project, Auth configuration, CORS allowlist and Edge Function versions.
+- [ ] Execute two-user/two-workspace RLS and role-boundary tests.
+- [ ] Configure and verify live AI provider only through server-side TEST secrets.
+- [ ] Verify backup/restore, monitoring, privacy and incident-recovery procedures.
+- [ ] Implement and test approved external integrations before describing them as connected.
 
-## Release decision
-**Delivered: code-tested MVP + TEST-stage Supabase foundation. Not delivered: production deployment or fully integrated AI/social automation SaaS.** PR #1 remains Draft and unmerged. Production project `ekznyijmghrjtovbbgun` has not been modified. Do not enter real customer data until all live TEST and production release gates pass.
+## Release approval
+- [ ] Review and merge PR #49 only after its Windows installer smoke test passes.
+- [ ] Approve signed Android APK and final Windows installer only after artifact verification.
+- [ ] Do not claim production SaaS readiness or enable real customer workflows until security and operational release gates pass.
+
+## Current decision
+
+The web app and Windows build are available, and the main-branch UI regression suite passed 68/68 tests. Signed Android APK and verified Windows NSIS installer remain outstanding. All 31 menus are navigable, but not every module is connected to a live external service.
