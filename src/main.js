@@ -74,17 +74,6 @@ const nav=[
   ['AI Customer Service','☏'],['AI Video Studio','▶'],['Conversation / Chat History','☷']
 ];
 
-const submenuItems={
-  'Dashboard':['Overview','Follow-ups','Recent Leads'],
-  'Leads':['All Leads','Add Lead','Follow-ups','Status'],
-  'Sales Pipeline':['Pipeline Overview','New','Contacted','Proposal','Won','Lost'],
-  'Content Planner':['Planner Modules','Planning Brief','AI Copilot','Content Calendar'],
-  'Store':['Catalogue','Categories','Demo Cart'],
-  'Microsoft Business Suite':['Microsoft 365','Excel Automation','OneDrive','Outlook','Microsoft Teams','Power BI','Power Automate','Integration Status'],
-  'Reports':['Sales Summary','Lead Status','Export'],
-  'Settings':['Workspace','Data Backup','SaaS Capabilities'],
-  ...Object.fromEntries(Object.keys(moduleWorkspaces).map(name=>[name,['Overview','Create Record','Saved Records']]))
-};
 const moduleWorkspaces={
   'Customers (CRM)':{icon:'CRM',desc:'Customer profiles, relationship notes and follow-up records.',fields:['Customer name','Company','Contact notes']},
   'AI Studio':{icon:'AI',desc:'Create reusable AI prompts for business content and workflows. Live AI generation is not connected.',fields:['Prompt title','Topic / instructions','Expected output']},
@@ -110,6 +99,19 @@ const moduleWorkspaces={
   'AI Video Studio':{icon:'VIDEO',desc:'Prepare video concepts, scripts and shot lists. Video rendering is not connected.',fields:['Video title','Script / storyboard','Voice / scene notes']},
   'Conversation / Chat History':{icon:'CHAT',desc:'Save conversation summaries and follow-up context locally in this browser.',fields:['Conversation title','Summary','Next action / date']}
 };
+
+const submenuItems={
+  'Dashboard':['Overview','Follow-ups','Recent Leads'],
+  'Leads':['All Leads','Add Lead','Follow-ups','Status'],
+  'Sales Pipeline':['Pipeline Overview','New','Contacted','Proposal','Won','Lost'],
+  'Content Planner':['Planner Modules','Planning Brief','AI Copilot','Content Calendar'],
+  'Store':['Catalogue','Categories','Demo Cart'],
+  'Microsoft Business Suite':['Microsoft 365','Excel Automation','OneDrive','Outlook','Microsoft Teams','Power BI','Power Automate','Integration Status'],
+  'Reports':['Sales Summary','Lead Status','Export'],
+  'Settings':['Workspace','Data Backup','SaaS Capabilities'],
+  ...Object.fromEntries(Object.keys(moduleWorkspaces).map(name=>[name,['Overview','Create Record','Saved Records']]))
+};
+
 function moduleStorageKey(name){return 'bkbusicare-module-'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
 function getModuleRecords(name){
   try{const rows=JSON.parse(localStorage.getItem(moduleStorageKey(name))||'[]');return Array.isArray(rows)?rows.filter(x=>x&&typeof x.title==='string'&&typeof x.detail==='string'&&typeof x.notes==='string'):[]}
