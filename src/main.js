@@ -63,7 +63,16 @@ function save(){
 function money(n){return 'BDT '+Number(n||0).toLocaleString('en-BD')}
 function csvCell(value){const raw=String(value??'');const safe=/^[\u0000-\u0020\uFEFF\u200B-\u200D\u2060]*[=+@-]/.test(raw)?"'"+raw:raw;return '"'+safe.replaceAll('"','""')+'"'}
 function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-const nav=[['Dashboard','▦'],['Leads','◉'],['Sales Pipeline','⇢'],['Content Planner','▤'],['Store','▣'],['Microsoft Business Suite','▣'],['Reports','▥'],['Settings','⚙']];
+const nav=[
+  ['Dashboard','▦'],['Leads','◉'],['Sales Pipeline','⇢'],['Content Planner','▤'],['Store','▣'],
+  ['Microsoft Business Suite','▣'],['Reports','▥'],['Settings','⚙'],
+  ['Customers (CRM)','♙'],['AI Studio','✧'],['Marketing Center','◉'],['Products & Inventory','▣'],
+  ['Orders Management','☷'],['Payments & Finance','৳'],['Shipping & Logistics','⇢'],['Automation Center','⚙'],
+  ['AI Business Advisor','✧'],['Team Management','♧'],['Affiliate & Referral','↗'],['Learning Center','▤'],
+  ['Help & Support','?'],['Digital Marketing','◉'],['Paid Ads','↗'],['SEO & Organic Growth','⌕'],
+  ['Social Media Management','#'],['Website & Landing Pages','▤'],['Freelancing','⌘'],['Business Automation','⚙'],
+  ['AI Customer Service','☏'],['AI Video Studio','▶'],['Conversation / Chat History','☷']
+];
 
 const submenuItems={
   'Dashboard':['Overview','Follow-ups','Recent Leads'],
@@ -73,8 +82,58 @@ const submenuItems={
   'Store':['Catalogue','Categories','Demo Cart'],
   'Microsoft Business Suite':['Microsoft 365','Excel Automation','OneDrive','Outlook','Microsoft Teams','Power BI','Power Automate','Integration Status'],
   'Reports':['Sales Summary','Lead Status','Export'],
-  'Settings':['Workspace','Data Backup','SaaS Capabilities']
+  'Settings':['Workspace','Data Backup','SaaS Capabilities'],
+  ...Object.fromEntries(Object.keys(moduleWorkspaces).map(name=>[name,['Overview','Create Record','Saved Records']]))
 };
+const moduleWorkspaces={
+  'Customers (CRM)':{icon:'CRM',desc:'Customer profiles, relationship notes and follow-up records.',fields:['Customer name','Company','Contact notes']},
+  'AI Studio':{icon:'AI',desc:'Create reusable AI prompts for business content and workflows. Live AI generation is not connected.',fields:['Prompt title','Topic / instructions','Expected output']},
+  'Marketing Center':{icon:'MKT',desc:'Organize marketing plans, campaign objectives and review notes.',fields:['Campaign name','Objective','Audience / channel']},
+  'Products & Inventory':{icon:'SKU',desc:'Maintain a local product catalogue and stock notes. No live inventory sync.',fields:['Product name','SKU / category','Stock and product notes']},
+  'Orders Management':{icon:'ORD',desc:'Track sample order records and fulfilment status locally.',fields:['Order reference','Customer / item','Order status / notes']},
+  'Payments & Finance':{icon:'BDT',desc:'Record finance planning notes. No payment processing or bank connection.',fields:['Entry title','Amount / category','Finance notes']},
+  'Shipping & Logistics':{icon:'SHIP',desc:'Plan dispatch, delivery and logistics follow-ups.',fields:['Shipment reference','Carrier / destination','Delivery notes']},
+  'Automation Center':{icon:'AUTO',desc:'Document trigger-action workflows. These are plans only; no background jobs run.',fields:['Workflow name','Trigger','Action / approval notes']},
+  'AI Business Advisor':{icon:'ADVISE',desc:'Prepare business questions and structured advisory briefs without live AI claims.',fields:['Business question','Context','Decision / next-step notes']},
+  'Team Management':{icon:'TEAM',desc:'Keep a local team directory and responsibility notes. No invitations or accounts are created.',fields:['Member name','Role','Responsibilities']},
+  'Affiliate & Referral':{icon:'REF',desc:'Track referral sources and follow-up notes. No commission or payout is processed.',fields:['Partner / source','Referral details','Status / notes']},
+  'Learning Center':{icon:'LEARN',desc:'Organize learning topics, lessons and progress notes.',fields:['Course / topic','Learning goal','Progress notes']},
+  'Help & Support':{icon:'HELP',desc:'Record support requests and resolution notes.',fields:['Issue title','Request details','Resolution / status']},
+  'Digital Marketing':{icon:'DM',desc:'Plan digital marketing activities and campaign briefs.',fields:['Campaign title','Channel and objective','Audience / creative notes']},
+  'Paid Ads':{icon:'ADS',desc:'Prepare paid-ad briefs and review plans. No ads are launched and no spend occurs.',fields:['Ad campaign title','Platform / objective','Targeting and budget notes']},
+  'SEO & Organic Growth':{icon:'SEO',desc:'Track SEO tasks, keyword ideas and organic growth actions.',fields:['Page / keyword','SEO task','Priority / notes']},
+  'Social Media Management':{icon:'SOCIAL',desc:'Plan social content and account-management tasks. No auto-publishing.',fields:['Post / task title','Platform','Caption / schedule notes']},
+  'Website & Landing Pages':{icon:'WEB',desc:'Plan website pages, landing-page sections and content changes.',fields:['Page title','Page goal','Content / change notes']},
+  'Freelancing':{icon:'GIG',desc:'Organize freelance service ideas, proposals and project tasks.',fields:['Project / client','Service scope','Proposal / delivery notes']},
+  'Business Automation':{icon:'FLOW',desc:'Map business processes and automation requirements.',fields:['Process name','Current steps','Automation requirements']},
+  'AI Customer Service':{icon:'CARE',desc:'Draft customer-service scenarios and response guidance. No live chatbot is connected.',fields:['Scenario / FAQ','Customer message','Suggested response']},
+  'AI Video Studio':{icon:'VIDEO',desc:'Prepare video concepts, scripts and shot lists. Video rendering is not connected.',fields:['Video title','Script / storyboard','Voice / scene notes']},
+  'Conversation / Chat History':{icon:'CHAT',desc:'Save conversation summaries and follow-up context locally in this browser.',fields:['Conversation title','Summary','Next action / date']}
+};
+function moduleStorageKey(name){return 'bkbusicare-module-'+name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
+function getModuleRecords(name){
+  try{const rows=JSON.parse(localStorage.getItem(moduleStorageKey(name))||'[]');return Array.isArray(rows)?rows.filter(x=>x&&typeof x.title==='string'&&typeof x.detail==='string'&&typeof x.notes==='string'):[]}
+  catch{return []}
+}
+function renderModuleWorkspace(name){
+  const cfg=moduleWorkspaces[name];if(!cfg)return '';
+  const records=getModuleRecords(name);
+  return `<div class="welcome"><div><div class="eyebrow light">BK-BUSICARE / WORKSPACE MODULE</div><h2>${esc(name)}</h2><p>${esc(cfg.desc)}</p></div><div class="welcome-mark">${esc(cfg.icon)}</div></div>
+  <div class="stats compact"><article class="stat"><span>Saved records</span><strong>${records.length}</strong><small>Stored in this browser</small></article><article class="stat"><span>Module status</span><strong>Local</strong><small>No external connection</small></article></div>
+  <form class="panel form" id="module-record-form"><h3>Create a record</h3><div class="form-grid">
+  <label>${esc(cfg.fields[0])} *<input name="title" maxlength="160" required placeholder="Enter a title"></label>
+  <label>${esc(cfg.fields[1])}<input name="detail" maxlength="500" placeholder="Add details"></label>
+  <label class="planner-wide">${esc(cfg.fields[2])}<textarea name="notes" maxlength="2000" rows="4" placeholder="Add notes, next steps or requirements"></textarea></label>
+  </div><div class="actions"><button class="primary" type="submit">Save record</button><button class="secondary" type="button" id="module-export">Export records</button></div></form>
+  <section class="panel" id="module-saved-records"><h3>Saved records</h3>${records.map((r,i)=>`<article class="report-row"><div><b>${esc(r.title)}</b><small>${esc(r.detail)} · ${esc(r.created||'')}</small><p>${esc(r.notes)}</p></div><button class="text-btn" data-module-delete="${i}">Delete</button></article>`).join('')||'<p class="empty">No records saved yet.</p>'}</section>
+  <div class="notice"><b>Connection boundary</b><p>Records are saved only in this browser's Local Storage. Cloud sync, external account connections, automatic execution, live AI generation, payment processing and publishing are not enabled by this screen.</p></div>`;
+}
+function bindModuleWorkspace(name){
+  const form=document.querySelector('#module-record-form');
+  if(form)form.onsubmit=e=>{e.preventDefault();const f=new FormData(form);const title=String(f.get('title')||'').trim();if(!title)return;const rows=getModuleRecords(name);rows.unshift({title:title.slice(0,160),detail:String(f.get('detail')||'').trim().slice(0,500),notes:String(f.get('notes')||'').trim().slice(0,2000),created:new Date().toISOString().slice(0,10)});try{localStorage.setItem(moduleStorageKey(name),JSON.stringify(rows.slice(0,500)));render();bind()}catch{alert('Could not save this record. Browser storage may be full.')}};
+  document.querySelectorAll('[data-module-delete]').forEach(b=>b.onclick=()=>{const rows=getModuleRecords(name);rows.splice(Number(b.dataset.moduleDelete),1);localStorage.setItem(moduleStorageKey(name),JSON.stringify(rows));render();bind()});
+  const exp=document.querySelector('#module-export');if(exp)exp.onclick=()=>{const rows=getModuleRecords(name);const blob=new Blob([JSON.stringify({module:name,exportedAt:new Date().toISOString(),records:rows},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=moduleStorageKey(name)+'.json';a.click();URL.revokeObjectURL(a.href)};
+}
 function renderSubmenu(){
   const items=submenuItems[page]||[];
   if(!items.length)return '';
@@ -91,7 +150,8 @@ function activateSubmenu(label){
     'Catalogue':'#store-catalogue','Categories':'#store-catalogue','Demo Cart':'#store-cart',
     'Microsoft 365':'#ms-365','Excel Automation':'#ms-excel','OneDrive':'#ms-onedrive','Outlook':'#ms-outlook','Microsoft Teams':'#ms-teams','Power BI':'#ms-powerbi','Power Automate':'#ms-power-automate','Integration Status':'#ms-integration-status',
     'Sales Summary':'#report-summary','Lead Status':'#report-status','Export':'#export',
-    'Workspace':'#workspace-settings','Data Backup':'#data-backup','SaaS Capabilities':'#saas-capabilities'
+    'Workspace':'#workspace-settings','Data Backup':'#data-backup','SaaS Capabilities':'#saas-capabilities',
+    'Create Record':'#module-record-form','Saved Records':'#module-saved-records'
   };
   render();
   if(label==='Add Lead'){document.querySelector('#add-lead')?.click();return;}
@@ -109,6 +169,7 @@ if(page==='Sales Pipeline'){const stages=['New','Contacted','Proposal','Won','Lo
 if(page==='Content Planner')return renderContentPlanner();
 if(page==='Store')return renderStore();
 if(page==='Microsoft Business Suite')return renderMicrosoftSuite();
+if(moduleWorkspaces[page])return renderModuleWorkspace(page);
 if(page==='Reports')return `<div class="stats" id="report-summary"><article class="stat"><span>Total Leads</span><strong>${data.leads.length}</strong></article><article class="stat"><span>Won</span><strong>${data.leads.filter(l=>l.status==='Won').length}</strong></article><article class="stat"><span>Lost</span><strong>${data.leads.filter(l=>l.status==='Lost').length}</strong></article><article class="stat"><span>Open Pipeline Value</span><strong>${money(data.leads.filter(l=>!['Won','Lost'].includes(l.status)).reduce((s,l)=>s+Number(l.value||0),0))}</strong></article></div><div class="panel" id="report-status"><h3>Lead Status Report</h3>${['New','Contacted','Proposal','Won','Lost'].map(s=>`<div class="report-row"><span>${s}</span><div class="bar"><i style="width:${data.leads.length?data.leads.filter(l=>l.status===s).length/data.leads.length*100:0}%"></i></div><b>${data.leads.filter(l=>l.status===s).length}</b></div>`).join('')}<button class="secondary" id="export">CSV Export</button></div>`;
 return `<div class="panel" id="workspace-settings"><h3>Workspace Settings</h3><label>Business / Workspace name<input id="workspace-name" value="${esc(data.workspace.name)}"></label><p class="muted">In this MVP, data is stored in this browser's Local Storage. Cross-device sync and multi-user login are not yet available.</p><button class="primary" id="save-settings">Save Settings</button><hr><h3 id="data-backup">Data Backup</h3><p class="muted">Download a JSON backup of leads, content, and workspace data. Restore a previously exported BK-BusiCare JSON backup here. Importing will replace the current data.</p><div class="actions"><button class="secondary" id="backup-export">JSON Backup Export</button><label class="secondary" for="backup-import" style="display:inline-flex;align-items:center;cursor:pointer">JSON Backup Import<input id="backup-import" type="file" accept="application/json,.json" style="display:none"></label></div><hr><h3 id="saas-capabilities">Planned SaaS Capabilities</h3><ul><li>Separate workspaces and data for each organization</li><li>Role-based access and team management</li><li>Subscription, billing, and usage limits</li><li>Secure cloud database and audit logs</li></ul></div>`;
 }
@@ -173,6 +234,7 @@ document.querySelectorAll('[data-edit-lead]').forEach(b=>b.onclick=()=>{const le
 document.querySelectorAll('[data-delete-lead]').forEach(b=>b.onclick=()=>{const id=Number(b.dataset.deleteLead);const lead=data.leads.find(x=>x.id===id);if(lead&&confirm(`Permanently delete the lead “${lead.name}”?`)){data.leads=data.leads.filter(x=>x.id!==id);save();shell()}});
 }
 function bind(){
+if(moduleWorkspaces[page])bindModuleWorkspace(page);
 document.querySelectorAll('[data-cart-add]').forEach(b=>b.onclick=()=>{const id=b.dataset.cartAdd;storeCart[id]=Math.min(10,(storeCart[id]||0)+1);render();bind()});
 document.querySelectorAll('[data-cart-plus]').forEach(b=>b.onclick=()=>{const id=b.dataset.cartPlus;storeCart[id]=Math.min(10,(storeCart[id]||0)+1);render();bind()});
 document.querySelectorAll('[data-cart-minus]').forEach(b=>b.onclick=()=>{const id=b.dataset.cartMinus;storeCart[id]=Math.max(0,(storeCart[id]||0)-1);if(!storeCart[id])delete storeCart[id];render();bind()});
