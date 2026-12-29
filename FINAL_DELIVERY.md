@@ -1,75 +1,55 @@
-# BK-BusiCare AI Agent System — Final MVP Delivery
+# BK-BusiCare One — Delivery Status
 
-Delivery date: 2026-11-20
-Release channel: feature branch / TEST environment
-Application version: 0.2.0
+Last reviewed: 2026-12-30  
+Application version: 0.2.0  
+Repository: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system  
+Live web app: https://rezaulkarim12th.github.io/bk-busicare-ai-agent-system/
 
-## What is delivered
+## Current delivered application
 
-A responsive, free-first Vite web application MVP with:
-- Dashboard with lead totals, open pipeline value, won revenue, win rate and due/overdue follow-ups.
-- CRM / Leads: create, edit, delete, search, status, service, value and follow-up date.
-- Sales Pipeline with New, Contacted, Proposal, Won and Lost stages.
-- Content Planner for Facebook, Instagram, TikTok, LinkedIn and YouTube.
-- AI Copilot prompt builder with input validation. It creates a prompt for use with an external AI tool; no live AI provider is connected.
-- CSV export with spreadsheet formula-injection mitigation.
-- JSON backup and restore with input validation, 2 MB limit and persistence-failure recovery.
-- Settings and local browser demo mode.
-- Supabase Auth portal source for email/password sign-in, registration, password recovery, workspace creation/switching, cloud Leads/Content CRUD and team administration.
-- Multi-tenant Postgres schema, RLS, role policies and audit events.
-- Team-management Edge Function source and TEST deployment.
+The main branch contains the BK-BusiCare One responsive Vite application, packaged for browser use, Android through Capacitor, and Windows through Electron.
 
-## Verified build and tests
+- 31 unique primary navigation menus, each with a registered page route.
+- 23 additional workspace modules with local record create, read, delete and JSON export flows.
+- Desktop sidebar and responsive mobile expandable navigation drawer.
+- Approved premium navy, gold and off-white visual palette.
+- Core Dashboard, Leads/CRM, Sales Pipeline, Content Planner, Store demo, Reports and Settings.
+- Microsoft Business Suite workspace sections for Microsoft 365, Excel Automation, OneDrive, Outlook, Teams, Power BI and Power Automate planning.
+- CSV lead export and validated JSON backup/restore.
+- Supabase Auth/workspace portal and server-side multi-tenant/RLS foundations in source.
+- AI prompt generation and AI draft workflows where configured; no claim of universal live AI or autonomous agent execution.
 
-On feature head `46b97a7e2b9613dce5a5d033742ce7e42d29b7d8`:
-- [Build workflow passed](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/44678286959): dependency audit, Deno type-check, Node regression tests, JavaScript syntax and Vite production build.
-- [Local Supabase workflow passed](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/44678286878): disposable stack, migrations, pgTAP RLS suite, local service checks and cleanup.
+## Verification evidence
 
-The latest documentation and version-number changes are subsequent commits and trigger a fresh CI run. Confirm that run before merging.
+- Windows Build workflow run 52571755561 succeeded on 2026-12-29.
+- The Windows job ran 68 automated tests: 68 passed, 0 failed. This includes the 31-menu registry, 23-module coverage, responsive drawer, accessibility hooks and theme regression checks.
+- GitHub Pages build/deploy run 52571755653 succeeded on 2026-12-29.
+- Windows x64 artifact from run 52571755561: `BK-BusiCare-One-Windows-0.2.0.exe`, 111,136,378 bytes.
+- SHA-256: `0fc760009b88115dd37ab1ff4e5e9b7d7361c3d0252a62405923ef70639be2d6`.
+- Android Signed Release run 52592349852 failed before the build because `ANDROID_RELEASE_KEYSTORE_BASE64` could not be decoded (`base64: invalid input`). The other three required secret names were present in the runner environment, but the keystore payload itself was not valid standard Base64 for that run.
+- Commit `def097f4bd94e8ff49eb4d8e6ea98f84f6823f49` updates the signing workflow to normalize whitespace, URL-safe Base64 and missing padding, and to emit a safe actionable validation error. A new signed workflow run and APK signature verification are still required.
+- PR #49 adds an NSIS installer and install/launch/uninstall smoke test. It is open and unmerged; the Windows NSIS installer has not yet passed its smoke test.
 
-## TEST backend
+## Functional scope and boundaries
 
-Project: `BK-BusiCare-TEST`
-Project ref: `rmnoiwzkhjwmgxwkfdzb`
-Status: ACTIVE_HEALTHY
+The 31 menus are navigable. The 23 workspace modules support local record management in the current browser profile. This is not equivalent to a completed live integration for every module.
 
-Applied migrations:
-- `20261120044848_multitenant_foundation`
-- `20261120044911_performance_hardening`
+The following capabilities are not certified as connected or production-ready: live Microsoft account APIs, external social publishing, Meta/Google/TikTok ad management, customer messaging, Shopify/WooCommerce commerce, live stock/order systems, checkout/payment processing, shipping provider APIs, scheduled background automation, autonomous AI agents, AI video rendering, production monitoring and operational backups. Keep external publishing, messaging, CRM mutations and advertising spend behind explicit human approval.
 
-RLS-enabled tables:
-- `workspaces`
-- `workspace_members`
-- `leads`
-- `content_items`
-- `audit_events`
+The current TEST Supabase foundation and its prior security observations are documented in `docs/IMPLEMENTATION_STATUS.md`; those observations have not been revalidated as of this review. Do not infer current production readiness from an older TEST report. Do not put real customer data into the local demo.
 
-Edge Function: `manage-workspace-member`, ACTIVE version 1.
+## Remaining release gates
 
-A temporary SQL tenant-isolation check returned zero cross-workspace rows and rolled back its transaction. Full live browser Auth/API and team-function tests are not complete. Configure `APP_ALLOWED_ORIGINS` to the exact deployed HTTPS app origin before browser calls.
+1. Correct the value stored in GitHub repository secret `ANDROID_RELEASE_KEYSTORE_BASE64` by Base64-encoding the original JKS keystore file (not a certificate, text export or keytool listing). Keep the keystore password, key password and alias unchanged if they match the original keystore.
+2. Manually dispatch `Android Signed Release APK` from GitHub Actions. Confirm keystore validation, signed APK build, `apksigner verify`, and artifact upload all pass.
+3. Complete PR #49 Windows NSIS install/launch/uninstall CI and review its artifact before merging.
+4. Complete live TEST Auth, two-user/two-workspace RLS, AI provider, CORS, recovery and security checks before production data or customer workflows.
+5. Complete physical Android device QA, Windows installer QA, accessibility, backup/restore and production operations review.
 
-## How to run the local demo
+## Release decision
 
-1. Install Node.js 20 or later.
-2. Run `npm ci`.
-3. Run `npm run dev`.
-4. Open the Vite local URL.
-5. Without both Supabase frontend variables, the app opens in browser-local demo mode. Data is stored only in that browser's Local Storage and does not sync to other devices.
+**Delivered:** current web application, 31-menu navigation, 23 local workspace modules, successful 68-test CI, published GitHub Pages build and a Windows x64 build artifact.
 
-To enable the Supabase Auth portal, configure both `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as frontend-safe values. Never use a service-role key, database password or access token in browser variables.
+**Not yet delivered/certified:** signed Android release APK, verified Windows NSIS installer lifecycle, full live integrations for every module, live AI automation across providers, and production SaaS readiness.
 
-## Not included in this MVP
-
-Live AI text generation/orchestration, social auto-publishing, Meta/Google Ads management, customer messaging, Shopify/WooCommerce, payments/subscriptions, marketplace integrations, scheduled jobs and production monitoring/backups are not connected. Each requires provider accounts, approved API scopes, server-side secrets and further implementation. Keep publishing, messaging, CRM mutations and ad spend behind explicit human approval.
-
-## Release status
-
-This is a delivered and CI-tested MVP plus a separate TEST-stage Supabase foundation. It is not a production deployment or complete integrated AI automation SaaS. PR #1 remains Draft and unmerged. Production project `ekznyijmghrjtovbbgun` has not been modified. Do not load real customer data until live Auth, CORS, two-user/two-workspace API tests and operational release gates pass.
-
-## Key links
-
-- Repository: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system
-- PR #1: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/pull/1
-- TEST Supabase: https://supabase.com/dashboard/project/rmnoiwzkhjwmgxwkfdzb
-- GitHub TEST environment settings: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/settings/environments
-- Edge Function secrets: https://supabase.com/dashboard/project/rmnoiwzkhjwmgxwkfdzb/functions/secrets
+Do not label this as a fully signed multi-platform production release until the outstanding release gates above pass.
