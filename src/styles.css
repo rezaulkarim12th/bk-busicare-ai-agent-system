@@ -1172,3 +1172,38 @@ tbody tr:hover{background:#F8FAFC}
   .sidebar.menu-open #workspace-nav{gap:7px!important;padding:8px!important}
   .sidebar.menu-open #workspace-nav .nav{font-size:11px!important;padding:9px 8px!important}
 }
+
+
+/* BK-BusiCare One final approved mobile palette: premium navy, gold and off-white.
+   Presentation-only overrides; existing routes and event handlers remain unchanged. */
+:root{--bk-primary:#142d4b;--bk-primary-dark:#0b1d34;--bk-primary-soft:#edf2f8;--bk-gold:#d7ad55;--bk-gold-soft:#fbf4e3;--ink:#14243a;--muted:#657287;--line:#e7e1d5;--canvas:#f6f4ef}
+html,body,.layout,.main{background:#f6f4ef!important;color:#14243a}
+h1,h2,h3{color:#14243a}
+.sidebar{background:linear-gradient(180deg,#091a30 0%,#102944 60%,#142f50 100%)!important;color:#f5f7fa}
+.brand b,.workspace strong{color:#fff}
+.brand small,.workspace,.side-foot{color:#c8d2df}
+.nav,.sidebar .nav{color:#e5ebf2}
+.nav span,.sidebar .nav span{background:#f4dda0!important;color:#102542!important}
+.nav:hover,.sidebar .nav:hover{background:#203c5e!important;color:#fff!important;border-color:#d7ad5570!important}
+.nav.active,.sidebar .nav.active{background:linear-gradient(135deg,#f4dda0,#d7ad55)!important;color:#102542!important;border:1px solid #e8c977!important;box-shadow:0 5px 15px #07172a35!important}
+.nav.active span,.sidebar .nav.active span{background:#fff!important;color:#102542!important}
+.logo,.avatar{background:#fbf4e3!important;color:#102542!important;border:1px solid #d7ad55!important}
+.welcome{background:radial-gradient(circle at 84% 15%,#d7ad5530,transparent 28%),linear-gradient(115deg,#0b1d34,#203c5e)!important;border:1px solid #d7ad55!important;color:#fff;box-shadow:0 12px 28px #0b1d3420}
+.welcome h2,.welcome .light{color:#fff}.welcome .eyebrow{color:#f4dda0}.welcome p{color:#e5ebf2}
+.stat,.panel,.store-card,.planner-nav,.table-wrap,.content-card,.empty-panel{background:#fff;border-color:#e7e1d5}
+.stat strong{color:#14243a}
+.primary,.primary:hover{background:#142d4b!important;color:#fff!important;border:1px solid #d7ad55!important;box-shadow:0 4px 12px #0b1d3425}
+.secondary{background:#fbf4e3!important;color:#624b1e!important;border:1px solid #e5d4a8!important}
+.page-subnav{background:#fff;border-color:#e7e1d5}
+.subnav-item.active,.subnav-item:hover{background:#fbf4e3;color:#624b1e;border-color:#d7ad55}
+.notice{background:#fbf4e3;border:1px solid #e5d4a8;color:#14243a}.notice p{color:#657287}
+:focus-visible{outline:3px solid #d7ad55!important;outline-offset:2px}
+@media(max-width:700px){
+ .sidebar{background:linear-gradient(180deg,#091a30,#142f50)!important}
+ .mobile-menu-toggle{background:linear-gradient(135deg,#f4dda0,#d7ad55)!important;color:#102542!important;border-color:#e8c977!important}
+ .sidebar.menu-open #workspace-nav{background:#07172dcc!important;border-color:#d7ad5570!important}
+ .sidebar.menu-open #workspace-nav .nav{background:#142d4b!important;color:#fff!important;border-color:#ffffff25!important}
+ .sidebar.menu-open #workspace-nav .nav.active{background:linear-gradient(135deg,#f4dda0,#d7ad55)!important;color:#102542!important}
+ .sidebar.menu-open #workspace-nav .nav span{background:#fbf4e3!important;color:#102542!important}
+ .main{background:#f6f4ef!important}
+}
