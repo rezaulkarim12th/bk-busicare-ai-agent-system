@@ -52,7 +52,26 @@ jobs:
               exit 1
             fi
           done
-          printf '%s' "$ANDROID_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/bk-busicare-release.jks"
+          python3 - <<'PY'
+          import base64
+          import binascii
+          import os
+          from pathlib import Path
+
+          raw = os.environ["ANDROID_RELEASE_KEYSTORE_BASE64"]
+          compact = "".join(raw.split()).replace("-", "+").replace("_", "/")
+          compact += "=" * ((-len(compact)) % 4)
+          try:
+              keystore = base64.b64decode(compact, validate=True)
+          except (binascii.Error, ValueError) as exc:
+              raise SystemExit(
+                  "ANDROID_RELEASE_KEYSTORE_BASE64 is not valid standard or URL-safe Base64. "
+                  "Re-encode the original .jks file as Base64 and update this repository secret."
+              ) from exc
+          if not keystore:
+              raise SystemExit("Decoded Android release keystore is empty.")
+          Path(os.environ["RUNNER_TEMP"], "bk-busicare-release.jks").write_bytes(keystore)
+          PY
           test -s "$RUNNER_TEMP/bk-busicare-release.jks"
           keytool -list -keystore "$RUNNER_TEMP/bk-busicare-release.jks" -storepass "$ANDROID_RELEASE_STORE_PASSWORD" -alias "$ANDROID_RELEASE_KEY_ALIAS" >/dev/null
           echo "ANDROID_RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/bk-busicare-release.jks" >> "$GITHUB_ENV"
