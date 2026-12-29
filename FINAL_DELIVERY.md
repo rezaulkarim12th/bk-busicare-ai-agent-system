@@ -28,7 +28,7 @@ The main branch contains the BK-BusiCare One responsive Vite application, packag
 - SHA-256: `0fc760009b88115dd37ab1ff4e5e9b7d7361c3d0252a62405923ef70639be2d6`.
 - Android Signed Release run 52592349852 failed before the build because `ANDROID_RELEASE_KEYSTORE_BASE64` could not be decoded (`base64: invalid input`). The other three required secret names were present in the runner environment, but the keystore payload itself was not valid standard Base64 for that run.
 - Commit `def097f4bd94e8ff49eb4d8e6ea98f84f6823f49` updates the signing workflow to normalize whitespace, URL-safe Base64 and missing padding, and to emit a safe actionable validation error. A new signed workflow run and APK signature verification are still required.
-- PR #49 adds an NSIS installer and install/launch/uninstall smoke test. It is open and unmerged; the Windows NSIS installer has not yet passed its smoke test.
+- The main-branch Windows workflow and electron-builder.yml now target an NSIS setup installer with per-user install directory and shortcuts. Runs 52607899524 and 52607905219 are queued on the self-hosted Windows x64 runner; silent install, app launch and silent uninstall must pass before the NSIS artifact is certified. PR #49 was closed as superseded because these changes are now on main.
 
 ## Functional scope and boundaries
 
