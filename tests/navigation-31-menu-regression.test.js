@@ -22,7 +22,7 @@ test('all 31 approved primary menus exist exactly once and have a page route', (
   assert.equal(labels.length, 31);
   assert.equal(new Set(labels).size, 31);
   assert.match(source, /nav\.map\(\(\[n,i\]\)=>.*data-page=/s);
-  assert.match(source, /nav\.some\(\(\[name\]\)=>name===nextPage\)/);
+  assert.match(source, /nav\.some\(\(\[name\]\)\s*=>\s*name\s*===\s*nextPage\)/);
   for (const label of labels) {
     assert.ok(source.includes(`['${label}'`), `missing navigation item: ${label}`);
   }
