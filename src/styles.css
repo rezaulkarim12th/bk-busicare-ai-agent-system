@@ -1126,3 +1126,49 @@ tbody tr:hover{background:#F8FAFC}
   .sidebar .nav.active span{background:#FFFFFF!important;color:#115E59!important}
   .welcome{background:linear-gradient(115deg,#115E59,#0F766E)!important}
 }
+
+
+/* Mobile-first collapsible workspace drawer — shared by Web, Android and Windows. */
+.mobile-menu-toggle{display:none}
+@media(max-width:700px){
+  .sidebar .brand{
+    display:flex!important;align-items:center!important;justify-content:space-between!important;
+    gap:12px!important;flex-wrap:wrap!important
+  }
+  .mobile-menu-toggle{
+    display:inline-flex!important;align-items:center!important;justify-content:center!important;
+    gap:7px!important;min-height:42px!important;min-width:92px!important;
+    padding:9px 13px!important;border:1px solid #d9b45f!important;border-radius:12px!important;
+    background:linear-gradient(135deg,#f3dfa9,#c99e49)!important;color:#102542!important;
+    font:750 12px/1 Inter,'Hind Siliguri',Arial,sans-serif!important;
+    box-shadow:0 5px 14px #0002!important;cursor:pointer!important
+  }
+  .mobile-menu-toggle:focus-visible{outline:3px solid #f5e4b5!important;outline-offset:3px!important}
+  .sidebar #workspace-nav{display:none!important}
+  .sidebar.menu-open #workspace-nav{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:9px!important;margin:13px 0 2px!important;padding:11px!important;
+    border:1px solid #d9b45f55!important;border-radius:17px!important;
+    background:#06162b88!important;overflow:visible!important
+  }
+  .sidebar.menu-open #workspace-nav .nav{
+    display:flex!important;align-items:center!important;justify-content:flex-start!important;
+    flex-direction:row!important;gap:9px!important;width:100%!important;min-width:0!important;
+    min-height:48px!important;padding:10px 11px!important;border-radius:12px!important;
+    font-size:12px!important;line-height:1.25!important;text-align:left!important;
+    white-space:normal!important;overflow-wrap:anywhere!important
+  }
+  .sidebar.menu-open #workspace-nav .nav span{
+    display:inline-grid!important;flex:0 0 25px!important;width:25px!important;height:25px!important;
+    place-items:center!important;border-radius:8px!important;background:#f0d99b!important;color:#102542!important
+  }
+  .sidebar.menu-open #workspace-nav .nav.active{
+    background:linear-gradient(135deg,#f3dfa9,#c99e49)!important;color:#102542!important;
+    border-color:#f8e8bb!important;box-shadow:0 5px 14px #0003!important
+  }
+}
+@media(max-width:380px){
+  .mobile-menu-toggle{min-width:82px!important;padding:8px 10px!important}
+  .sidebar.menu-open #workspace-nav{gap:7px!important;padding:8px!important}
+  .sidebar.menu-open #workspace-nav .nav{font-size:11px!important;padding:9px 8px!important}
+}
