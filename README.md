@@ -4,11 +4,11 @@ Responsive business workspace application for BK-BusiCare. The main branch inclu
 
 ## Current delivery status — 2026-12-30
 
-- Web: GitHub Pages build/deploy succeeded in run [52571755653](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52571755653).
-- Windows: x64 build succeeded in run [52571755561](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52571755561); 68 automated tests passed, 0 failed.
-- Android signed release: [Run #23](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52672129873) succeeded; keystore validation, APK build, signature verification and artifact upload passed. Artifact: `BK-BusiCare-One-Android-Signed-Release-APK` (3,356,913 bytes), SHA-256 `9d7854bf64599b2096b8aff4035a5083bb1fb45db3a47754490bcc84d6afc3b4`.
-- Windows NSIS installer: install/launch/uninstall smoke-test runs [52607899524](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52607899524) and [52607905219](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52607905219) are still queued on the self-hosted Windows runner. The earlier Windows x64 build and 68-test suite passed, but the NSIS lifecycle is not yet certified.
-- Remaining QA: physical Android install/login/navigation tests, live Supabase browser/API acceptance and third-party integration verification.
+- Web: GitHub Pages Run #685 succeeded: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52702104155. The latest documentation update has triggered Run #686: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52702712880 (queued at last check).
+- Windows: Installer Run #69 succeeded: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52702104113. The NSIS x64 installer was packaged, installed, launched, uninstalled and uploaded successfully. Artifact: `BK-BusiCare-One-Windows-NSIS-x64`; SHA-256: `d835a2456f52650fbff66206381edc72d080da36ce37cf1893c17aeee1e29437`.
+- Android signed release: Run #23 succeeded: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52672129873. Keystore validation, signed APK build, signature verification and artifact upload passed. Artifact: `BK-BusiCare-One-Android-Signed-Release-APK`; SHA-256: `9d7854bf64599b2096b8aff4035a5083bb1fb45db3a47754490bcc84d6afc3b4`.
+- UI/UX: 31 primary menu routes and 23 local workspace modules are registered. The earlier Windows regression run passed 68/68 automated tests.
+- Remaining acceptance: physical Android install/login/navigation/crash QA, live Supabase Auth/RLS/API validation, and provider-specific end-to-end tests.
 
 ## Run locally
 
@@ -19,7 +19,7 @@ Responsive business workspace application for BK-BusiCare. The main branch inclu
 
 ## Local demo scope
 
-Core Dashboard, Leads/CRM, Sales Pipeline, Content Planner, Store demo, Reports and Settings are available. The additional workspace modules support local record management and export in the current browser profile. Local demo data does not sync across devices or accounts.
+Core Dashboard, Leads/CRM, Sales Pipeline, Content Planner, Store demo, Microsoft Business Suite, Reports and Settings are available. The additional workspace modules support local record management and export in the current browser profile. Local demo data does not sync across devices or accounts.
 
 ## Authenticated workspace
 
