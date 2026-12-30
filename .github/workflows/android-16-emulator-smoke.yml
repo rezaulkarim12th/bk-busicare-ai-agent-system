@@ -108,11 +108,13 @@ jobs:
             adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -q 'com.bkbusicare.app'
             adb exec-out screencap -p > artifacts/android16-app-launch.png
             adb logcat -d -t 4000 > artifacts/android16-logcat.txt
-            if grep -A 25 'FATAL EXCEPTION' artifacts/android16-logcat.txt | grep -q 'com.bkbusicare.app'; then
-              echo 'FAIL: BK-BusiCare One crashed on Android 16.'
-              exit 1
-            fi
-            echo 'PASS: Android 16 emulator booted; app installed and MainActivity remained in foreground.'
+            python3 - <<'PY'
+            from pathlib import Path
+            log = Path("artifacts/android16-logcat.txt").read_text(errors="replace")
+            if "FATAL EXCEPTION" in log and "com.bkbusicare.app" in log:
+                raise SystemExit("FAIL: BK-BusiCare One crashed on Android 16.")
+            print("PASS: Android 16 emulator booted; app installed and MainActivity remained in foreground; no app FATAL EXCEPTION found.")
+            PY
 
       - name: Upload Android 16 smoke-test evidence
         if: always()
