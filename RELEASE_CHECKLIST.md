@@ -3,46 +3,47 @@
 Reviewed: 2026-12-30
 
 ## Application and UI/UX
-- [x] 31 unique primary menu labels and registered routes.
-- [x] 23 non-core workspace modules with local record create/read/delete and export.
-- [x] Desktop navigation and mobile expandable drawer.
-- [x] Navy, gold and off-white visual system.
-- [x] Dashboard, Leads, Sales Pipeline, Content Planner, Store demo, Reports and Settings.
-- [x] Microsoft Business Suite planning sections.
-- [x] CSV export and validated JSON backup/restore.
-- [x] Navigation and UI regression suite: 68 passed, 0 failed on Windows CI run 52571755561.
+- [x] 31 unique primary menus and registered routes.
+- [x] 23 workspace modules with local create/read/delete and JSON export.
+- [x] Desktop sidebar and responsive mobile navigation drawer.
+- [x] Premium navy, gold and off-white visual system.
+- [x] Core business modules and Microsoft Business Suite planning sections.
+- [x] CSV lead export and validated JSON backup/restore.
+- [x] Automated UI/navigation regression suite previously passed 68/68 tests.
 
 ## Web
-- [x] GitHub Pages build and deployment succeeded in run 52571755653.
-- [ ] Recheck the Pages workflow queued after signing-workflow update commit `def097f`.
+- [x] GitHub Pages Run #685 completed successfully: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52702104155
+- [x] Live web app published: https://rezaulkarim12th.github.io/bk-busicare-ai-agent-system/
 - [ ] Complete live browser authentication and cloud API acceptance tests.
 
 ## Windows
-- [x] Windows x64 build completed in run 52571755561.
-- [x] Artifact uploaded: `BK-BusiCare-One-Windows-0.2.0.exe`.
-- [x] Artifact SHA-256 recorded: `0fc760009b88115dd37ab1ff4e5e9b7d7361c3d0252a62405923ef70639be2d6`.
-- [ ] PR #49 NSIS installer build and install/launch/uninstall smoke test.
-- [ ] Verify Windows installer signature and installation behavior on a clean Windows device.
+- [x] Run #69 completed successfully: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52702104113
+- [x] NSIS x64 installer packaged and uploaded.
+- [x] Automated install, launch and uninstall smoke test passed.
+- [x] Artifact SHA-256: d835a2456f52650fbff66206381edc72d080da36ce37cf1893c17aeee1e29437
+- [ ] Verify behavior on a separate clean Windows device if available.
 
 ## Android
-- [x] Signed release APK built and uploaded in Run [52672129873](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52672129873).
-- [x] Keystore validation, signed release build, APK signature verification and artifact upload passed.
-- [x] Artifact SHA-256 digest recorded: `9d7854bf64599b2096b8aff4035a5083bb1fb45db3a47754490bcc84d6afc3b4`.
-- [ ] Install/launch/login/navigation/crash smoke test on Android 16 emulator and a physical Android device.
-- [ ] Android 16 emulator install/launch/crash smoke test and physical-device QA.
+- [x] Signed release APK built and uploaded: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52672129873
+- [x] Keystore validation, signed build and APK signature verification passed.
+- [x] Artifact SHA-256: 9d7854bf64599b2096b8aff4035a5083bb1fb45db3a47754490bcc84d6afc3b4
+- [ ] Install/launch/login/navigation/crash smoke test on Android 16 emulator.
+- [ ] Physical Android device QA.
 
 ## Backend and integrations
-- [ ] Revalidate TEST Supabase project, Auth configuration, CORS allowlist and Edge Function versions.
-- [ ] Execute two-user/two-workspace RLS and role-boundary tests.
-- [ ] Configure and verify live AI provider only through server-side TEST secrets.
-- [ ] Verify backup/restore, monitoring, privacy and incident-recovery procedures.
-- [ ] Implement and test approved external integrations before describing them as connected.
+- [ ] Revalidate TEST Supabase Auth, CORS and Edge Function configuration.
+- [ ] Execute two-user/two-workspace RLS and role-boundary acceptance tests.
+- [ ] Verify server-side AI provider setup using TEST secrets only.
+- [ ] Verify backup/restore, monitoring, privacy and recovery procedures.
+- [ ] Complete end-to-end tests for any approved external provider integration.
 
-## Release approval
-- [ ] Review and merge PR #49 only after its Windows installer smoke test passes.
-- [ ] Approve signed Android APK and final Windows installer only after artifact verification.
-- [ ] Do not claim production SaaS readiness or enable real customer workflows until security and operational release gates pass.
+## Release decision
+- [x] Web deployment succeeded.
+- [x] Windows NSIS installer CI build and install/launch/uninstall test succeeded.
+- [x] Android signed APK CI build and signature verification succeeded.
+- [ ] Physical Android QA and live backend acceptance remain open.
+- [ ] Do not claim all SaaS integrations or full production readiness until their acceptance gates pass.
 
-## Current decision
+## Current status
 
-The web app and Windows x64 build are available; the main-branch UI regression suite passed 68/68 tests; and the signed Android APK plus CI signature verification succeeded in Run #23. The Windows NSIS install/launch/uninstall test remains queued on the self-hosted runner. Physical-device QA, live backend acceptance and external integrations remain open. All 31 menus are navigable, but not every module is connected to a live external service.
+The web application, Android signed APK and Windows installer are built and available. Windows Run #69 passed its packaging and install/launch/uninstall smoke test. GitHub Pages Run #685 succeeded. All 31 primary menus have registered routes and the 23 workspace modules have local record workflows. Live Supabase acceptance, physical-device QA and provider integrations remain separate outstanding checks.
