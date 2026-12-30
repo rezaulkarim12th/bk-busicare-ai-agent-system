@@ -332,7 +332,7 @@ if (hasUrl !== hasKey) {
         const output = root.querySelector('#ai-draft-output');
         if (output) output.value = aiDraft.text;
         const save = root.querySelector('[data-action="save-ai-draft"]');
-        if (save) save.disabled = false;
+        if (save) { save.disabled = false; save.textContent = 'Save AI draft to Content Planner'; }
       }
     } catch {
       // Ignore malformed or unavailable session storage; the form remains usable.
@@ -407,7 +407,7 @@ if (hasUrl !== hasKey) {
     } else if (page === 'Content Planner') {
       body = '<h2>Content Planner</h2>' + (activeRole==='viewer'?'<p>Read-only access</p>':'<form id="content-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">' + field('Title','title','text',true,'') + field('Platform','platform','text',true,'Facebook') + field('Schedule (ISO date/time)','scheduled_at','datetime-local',false,'') + '<label style="grid-column:1/-1">Content<textarea name="body" maxlength="10000" style="display:block;width:100%;padding:10px"></textarea></label><button style="grid-column:1/-1">Add Content</button></form>') + '<div style="overflow:auto;margin-top:16px"><table style="width:100%;border-collapse:collapse"><thead><tr><th>Title</th><th>Platform</th><th>Schedule</th><th>Status</th><th>Actions</th></tr></thead><tbody>' + contentRows() + '</tbody></table></div><p>Content plans are saved here; they are not automatically published to social media.</p>';
     } else if (page === 'AI Content Studio') {
-      body = '<h2>AI Content Studio</h2><p>Only authenticated workspace members can create drafts. AI does not publish posts or send messages to anyone.</p>' + (activeRole==='viewer'?'<p>Read-only access</p>':'<form id="ai-content-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px"><label>Topic *<input name="topic" maxlength="500" required style="display:block;width:100%;padding:10px;margin-top:5px"></label><label>Platform<select name="platform" style="display:block;width:100%;padding:10px;margin-top:5px"><option>Facebook</option><option>Instagram</option><option>TikTok</option><option>LinkedIn</option><option>YouTube</option></select></label><label>Audience<input name="audience" maxlength="240" value="General audience" style="display:block;width:100%;padding:10px;margin-top:5px"></label><label>Objective<input name="objective" maxlength="240" value="Useful, accurate engagement" style="display:block;width:100%;padding:10px;margin-top:5px"></label><label style="grid-column:1/-1">Offer / verified facts<textarea name="offer" maxlength="300" style="display:block;width:100%;padding:10px;margin-top:5px"></textarea></label><button style="grid-column:1/-1">Generate AI draft</button></form>') + '<label style="display:block;margin-top:16px">Generated draft<textarea id="ai-draft-output" rows="12" readonly style="display:block;width:100%;padding:12px;margin-top:5px;box-sizing:border-box">' + safe(aiDraft?.text || '') + '</textarea></label>' + (activeRole==='viewer'?'':button('Save draft to Content Planner','save-ai-draft','' + (aiDraft?'':' disabled'))) + '<p>AI output is a draft. Verify the information and obtain human approval before publishing.</p>';
+      body = '<h2>AI Content Studio</h2><p>Only authenticated workspace members can create drafts. AI does not publish posts or send messages to anyone.</p>' + (activeRole==='viewer'?'<p>Read-only access</p>':'<form id="ai-content-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px"><label>Topic *<input name="topic" maxlength="500" required style="display:block;width:100%;padding:10px;margin-top:5px"></label><label>Platform<select name="platform" style="display:block;width:100%;padding:10px;margin-top:5px"><option>Facebook</option><option>Instagram</option><option>TikTok</option><option>LinkedIn</option><option>YouTube</option></select></label><label>Audience<input name="audience" maxlength="240" value="General audience" style="display:block;width:100%;padding:10px;margin-top:5px"></label><label>Objective<input name="objective" maxlength="240" value="Useful, accurate engagement" style="display:block;width:100%;padding:10px;margin-top:5px"></label><label style="grid-column:1/-1">Offer / verified facts<textarea name="offer" maxlength="300" style="display:block;width:100%;padding:10px;margin-top:5px"></textarea></label><div style="grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap"><button type="submit">Generate AI draft</button><button type="button" id="generate-demo-sample">Create free demo sample</button></div></form>') + '<label style="display:block;margin-top:16px">Generated draft<textarea id="ai-draft-output" rows="12" readonly style="display:block;width:100%;padding:12px;margin-top:5px;box-sizing:border-box">' + safe(aiDraft?.text || '') + '</textarea></label>' + (activeRole==='viewer'?'':button('Save draft to Content Planner','save-ai-draft','' + (aiDraft?'':' disabled'))) + '<p>AI output is a draft. Verify the information and obtain human approval before publishing.</p>';
     } else {
       body = '<h2>Team</h2><p>Role: ' + safe(activeRole) + '</p>' + ((activeRole==='owner'||activeRole==='admin')?'<form id="invite-form" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><input name="email" type="email" required placeholder="Member email" style="flex:1;min-width:200px;padding:10px"><select name="role" style="padding:10px"><option value="member">Member</option><option value="viewer">Viewer</option>' + (activeRole==='owner'?'<option value="admin">Admin</option>':'') + '</select><button>Send invitation</button></form>':'') + '<div id="members">Loading members…</div>';
     }
@@ -460,6 +460,42 @@ if (hasUrl !== hasKey) {
   }
   function bindDataActions() {
     const aiForm = root.querySelector('#ai-content-form');
+    const demoButton = root.querySelector('#generate-demo-sample');
+    if (demoButton && aiForm) demoButton.onclick = () => {
+      const f = new FormData(aiForm);
+      const topic = String(f.get('topic') || '').trim();
+      const platform = String(f.get('platform') || 'Facebook');
+      const audience = String(f.get('audience') || 'General audience').trim();
+      const objective = String(f.get('objective') || 'Useful engagement').trim();
+      const offer = String(f.get('offer') || '').trim();
+      if (!topic) return note('Enter a topic to create a demo sample.', true);
+      const text = [
+        '[DEMO SAMPLE — NOT AI-GENERATED]',
+        'Platform: ' + platform,
+        'Topic: ' + topic,
+        'Audience: ' + (audience || 'General audience'),
+        'Objective: ' + (objective || 'Useful engagement'),
+        '',
+        'HOOK: Discover a practical way to explore ' + topic + '.',
+        '',
+        'POST: Looking for useful information about ' + topic + '? Start with your goal, compare suitable options, and choose the approach that fits your needs. ' + (offer || 'Add verified product or service details before publishing.'),
+        '',
+        'CALL TO ACTION: Learn more and contact the team for verified details.',
+        '',
+        'HASHTAGS: #' + topic.replace(/[^a-z0-9]+/gi, '').slice(0, 24) + ' #BusinessGrowth #DigitalMarketing #BKBusiCare',
+        '',
+        'ALTERNATE HEADLINE: A simple starting point for ' + topic + '.',
+        '',
+        'NOTICE: This is a fixed local template sample. It does not use an AI model, external API, or paid credits. Review and replace generic wording and verify all claims before use.'
+      ].join('\n');
+      aiDraft = { text, title: '[DEMO SAMPLE] ' + topic.slice(0,180), platform, source: 'demo' };
+      persistAiFormDraft(aiForm);
+      const output = root.querySelector('#ai-draft-output');
+      if (output) output.value = text;
+      const save = root.querySelector('[data-action="save-ai-draft"]');
+      if (save) { save.disabled = false; save.textContent = 'Save demo sample to Content Planner'; }
+      note('Free demo sample created locally. No API call or credits used.');
+    };
     if (aiForm) aiForm.onsubmit = async e => {
       e.preventDefault();
       const submit = aiForm.querySelector('button[type="submit"],button:not([type])');
@@ -475,9 +511,9 @@ if (hasUrl !== hasKey) {
       };
       try {
         const result = await supabase.functions.invoke('ai-content', { body: payload });
-        if (result.error || result.data?.error) throw new Error(result.data?.error || result.error?.message || 'AI generation failed');
+        if (result.error || result.data?.error) { const status = result.error?.context?.status; const message = status === 429 ? 'AI provider quota or rate limit reached. Use the free demo sample instead.' : status === 502 ? 'AI provider request failed. Use the free demo sample instead.' : result.data?.error || result.error?.message || 'AI generation failed'; throw new Error(message); }
         if (typeof result.data?.text !== 'string' || !result.data.text.trim()) throw new Error('AI provider returned an empty draft');
-        aiDraft = { text: result.data.text.trim(), title: payload.topic.slice(0,200), platform: payload.platform };
+        aiDraft = { text: result.data.text.trim(), title: payload.topic.slice(0,200), platform: payload.platform, source: 'openai' };
         persistAiFormDraft(aiForm);
         const output = root.querySelector('#ai-draft-output');
         if (output) output.value = aiDraft.text;
