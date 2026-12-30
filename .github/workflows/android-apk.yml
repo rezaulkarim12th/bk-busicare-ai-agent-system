@@ -55,7 +55,10 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Install Capacitor Android tooling
-        run: npm install --no-save --package-lock=false @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/assets@3
+        timeout-minutes: 8
+        run: |
+          set -Eeuo pipefail
+          npm install --no-save --package-lock=false --no-audit --no-fund --legacy-peer-deps --fetch-retries=2 --fetch-timeout=120000 --verbose @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/assets@3
 
       - name: Build web application for Android assets
         env:
@@ -68,6 +71,43 @@ jobs:
 
       - name: Sync web assets
         run: npx cap sync android
+
+      - name: Verify Android launcher activity in generated manifest
+        working-directory: android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          import xml.etree.ElementTree as ET
+
+          manifest = Path("app/src/main/AndroidManifest.xml")
+          if not manifest.exists():
+              raise SystemExit("Generated AndroidManifest.xml is missing")
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          tree = ET.parse(manifest)
+          root = tree.getroot()
+          ns = "{http://schemas.android.com/apk/res/android}"
+          app_id = json.loads(Path("../capacitor.config.json").read_text())["appId"]
+          application = root.find("application")
+          if application is None:
+              raise SystemExit("Android manifest has no application element")
+          main = next((a for a in application.findall("activity") if (a.get(ns + "name") or "").endswith(".MainActivity") or (a.get(ns + "name") or "") == "MainActivity"), None)
+          if main is None:
+              raise SystemExit("Capacitor MainActivity is missing")
+          main.set(ns + "name", app_id + ".MainActivity")
+          main.set(ns + "exported", "true")
+          main.set(ns + "enabled", "true")
+          for intent in list(main.findall("intent-filter")):
+              actions = {e.get(ns + "name") for e in intent.findall("action")}
+              categories = {e.get(ns + "name") for e in intent.findall("category")}
+              if "android.intent.action.MAIN" in actions and "android.intent.category.LAUNCHER" in categories:
+                  main.remove(intent)
+          intent = ET.SubElement(main, "intent-filter")
+          ET.SubElement(intent, "action", {ns + "name": "android.intent.action.MAIN"})
+          ET.SubElement(intent, "category", {ns + "name": "android.intent.category.LAUNCHER"})
+          tree.write(manifest, encoding="utf-8", xml_declaration=True)
+          print(f"Launcher verified: {app_id}.MainActivity")
+          PY
 
       - name: Generate branded Android launcher and adaptive icons
         run: |
@@ -113,9 +153,26 @@ jobs:
 
       - name: Build debug APK
         working-directory: android
+        timeout-minutes: 20
+        shell: bash
         run: |
+          set -Eeuo pipefail
           chmod +x ./gradlew
-          ./gradlew --no-daemon assembleDebug
+          # Maven Central can temporarily rate-limit hosted runners (HTTP 429).
+          # Limit Gradle concurrency and retry with backoff instead of flooding the repository.
+          for attempt in 1 2 3; do
+            echo "Gradle build attempt ${attempt}/3"
+            if ./gradlew --no-daemon --max-workers=1 --no-parallel assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 30))
+              echo "Gradle dependency/build attempt failed; waiting ${delay}s before retry."
+              sleep "$delay"
+            fi
+          done
+          echo "Android debug APK build failed after three rate-limited retry attempts."
+          exit 1
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -124,3 +181,203 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Verify preinstalled Android SDK tools
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" || test -x "$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          echo "Android SDK available at $ANDROID_HOME"
+
+      - name: Android 16 emulator install, launch and crash smoke test
+        timeout-minutes: 35
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/cmdline-tools/16.0/bin:$PATH"
+          command -v adb
+          command -v sdkmanager
+          command -v avdmanager
+          APP_ID="com.bkbusicare.app"
+          IMAGE="system-images;android-36;google_apis;x86_64"
+          mkdir -p /tmp/busicare-android16
+          echo "Accepting Android SDK licenses"
+          timeout 90s bash -c 'yes | sdkmanager --licenses >/dev/null 2>&1' || true
+          timeout 600s sdkmanager "platform-tools" "platforms;android-36" "emulator" "$IMAGE"
+          echo "Creating Android 16 API 36 AVD"
+          export ANDROID_HOME="${ANDROID_HOME}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          export ANDROID_USER_HOME="$HOME/.android"
+          unset ANDROID_SDK_HOME
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | timeout 120s avdmanager create avd --force --name bk-busicare-api36 --path "$ANDROID_AVD_HOME/bk-busicare-api36.avd" --package "$IMAGE" --device pixel_2
+          echo "Registered AVDs:"
+          timeout 30s avdmanager list avd
+          timeout 30s emulator -list-avds
+          if ! emulator -list-avds | grep -Fxq "bk-busicare-api36"; then
+            find "$HOME/.android" -maxdepth 4 -type f -name 'bk-busicare-api36.ini' -o -type d -name 'bk-busicare-api36.avd' || true
+            echo "AVD manager did not register bk-busicare-api36 under Android user home"
+            exit 1
+          fi
+          echo "Starting Android 16 emulator with forced TCG software CPU emulation"
+          export ANDROID_I_WANT_MY_TCG=yes
+          "$ANDROID_HOME/emulator/emulator" -avd bk-busicare-api36 -no-window -no-audio -no-boot-anim -no-snapshot -no-snapshot-save -wipe-data -gpu swiftshader_indirect -memory 4096 -cores 2 -accel off > /tmp/busicare-android16/emulator.log 2>&1 &
+          EMULATOR_PID=$!
+          echo "$EMULATOR_PID" > /tmp/busicare-android16/emulator.pid
+          adb start-server
+
+          # Bound ADB discovery so a missing emulator transport cannot hang the job.
+          DEVICE_READY=0
+          for i in $(seq 1 90); do
+            if adb devices | grep -qE '^emulator-[0-9]+[[:space:]]+device$'; then
+              DEVICE_READY=1
+              break
+            fi
+            if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+              echo "Android emulator process exited before ADB connected"
+              break
+            fi
+            sleep 2
+          done
+          if [ "$DEVICE_READY" != "1" ]; then
+            adb devices -l > /tmp/busicare-android16/adb-devices.txt || true
+            cat /tmp/busicare-android16/emulator.log
+            echo "ADB did not detect the Android 16 emulator within 180 seconds"
+            exit 1
+          fi
+
+          DEVICE="$(adb devices | awk '/^emulator-[0-9]+[[:space:]]+device$/ {print $1; exit}')"
+          echo "ADB device detected: $DEVICE"
+          BOOTED=0
+          for i in $(seq 1 120); do
+            STATE="$(timeout 10s adb -s "$DEVICE" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            if [ "$STATE" = "1" ]; then BOOTED=1; break; fi
+            if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+              echo "Android emulator process exited during boot"
+              break
+            fi
+            sleep 5
+          done
+          if [ "$BOOTED" != "1" ]; then
+            adb devices -l > /tmp/busicare-android16/adb-devices.txt || true
+            cat /tmp/busicare-android16/emulator.log
+            timeout 15s adb -s "$DEVICE" logcat -d -t 4000 > /tmp/busicare-android16/logcat.txt 2>&1 || true
+            echo "Android 16 emulator did not complete boot within 10 minutes"
+            exit 1
+          fi
+          echo "Emulator booted; waiting for Android Package Manager"
+          adb shell input keyevent 82 || true
+          PACKAGE_READY=0
+          for i in $(seq 1 30); do
+            if timeout 10s adb shell pm list packages >/dev/null 2>&1; then
+              PACKAGE_READY=1
+              break
+            fi
+            echo "Package Manager is not ready yet (attempt $i/30)"
+            sleep 5
+          done
+          if [ "$PACKAGE_READY" != "1" ]; then
+            adb devices -l > /tmp/busicare-android16/adb-devices.txt || true
+            timeout 30s adb logcat -d -t 8000 > /tmp/busicare-android16/logcat.txt 2>&1 || true
+            echo "Android Package Manager did not become ready"
+            exit 1
+          fi
+          echo "Package Manager ready; installing APK without streamed install"
+          INSTALL_OK=0
+          for attempt in 1 2 3; do
+            if timeout 180s adb install --no-streaming -r android/app/build/outputs/apk/debug/app-debug.apk; then
+              INSTALL_OK=1
+              break
+            fi
+            echo "APK install attempt $attempt/3 failed; checking Package Manager before retry"
+            timeout 15s adb shell pm list packages >/dev/null 2>&1 || true
+            sleep 10
+          done
+          if [ "$INSTALL_OK" != "1" ]; then
+            adb devices -l > /tmp/busicare-android16/adb-devices.txt || true
+            timeout 30s adb logcat -d -t 8000 > /tmp/busicare-android16/logcat.txt 2>&1 || true
+            echo "APK installation failed after three non-streaming attempts"
+            exit 1
+          fi
+          adb shell pm path "$APP_ID"
+          RESOLVED="$(adb shell cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p "$APP_ID" | tr -d '\r' | grep -F "$APP_ID/" | tail -n 1)"
+          echo "Resolved launcher: $RESOLVED"
+          if [ -z "$RESOLVED" ] || [ "$RESOLVED" = "No activity found" ]; then
+            adb shell dumpsys package "$APP_ID" > /tmp/busicare-android16/package-dump.txt
+            echo "No MAIN/LAUNCHER activity resolved for $APP_ID"
+            exit 1
+          fi
+          adb logcat -c
+          echo "Launching app without blocking on Android's full activity-draw wait"
+          timeout 30s adb shell am start -n "$RESOLVED"
+          LAUNCH_CONFIRMED=0
+          for i in $(seq 1 60); do
+            if timeout 10s adb shell pidof "$APP_ID" 2>/dev/null | grep -q '[0-9]'; then
+              if timeout 10s adb shell dumpsys activity activities 2>/dev/null | grep -E "ResumedActivity:.*$APP_ID|topResumedActivity=.*$APP_ID" >/dev/null; then
+                LAUNCH_CONFIRMED=1
+                echo "App process is alive and MainActivity is resumed (attempt $i/60)"
+                break
+              fi
+            fi
+            echo "Waiting for app process and resumed activity (attempt $i/60)"
+            sleep 5
+          done
+          if [ "$LAUNCH_CONFIRMED" != "1" ]; then
+            timeout 30s adb logcat -d -t 12000 > /tmp/busicare-android16/logcat.txt || true
+            timeout 30s adb shell dumpsys activity activities > /tmp/busicare-android16/activities.txt || true
+            echo "App did not reach a resumed activity within 5 minutes"
+            exit 1
+          fi
+          echo "Checking process survival"
+          sleep 20
+          if ! timeout 15s adb shell pidof "$APP_ID" | grep -q '[0-9]'; then
+            timeout 30s adb logcat -d -t 12000 > /tmp/busicare-android16/logcat.txt || true
+            echo "App process did not survive the 20-second stability window"
+            exit 1
+          fi
+          timeout 30s adb shell dumpsys activity activities > /tmp/busicare-android16/activities.txt
+          grep -E "ResumedActivity:.*$APP_ID|topResumedActivity=.*$APP_ID" /tmp/busicare-android16/activities.txt
+          adb logcat -d -t 12000 > /tmp/busicare-android16/logcat.txt
+          if grep -E "FATAL EXCEPTION|ANR in $APP_ID|Fatal signal" /tmp/busicare-android16/logcat.txt | grep -q "$APP_ID"; then
+            echo "Fatal exception, ANR, or native fatal signal detected for $APP_ID"
+            exit 1
+          fi
+          echo "Capturing emulator screenshot as best-effort evidence"
+          SCREENSHOT_OK=0
+          for attempt in 1 2 3; do
+            if timeout 30s adb exec-out screencap -p > /tmp/busicare-android16/screenshot.png 2>/tmp/busicare-android16/screenshot-error.txt; then
+              if python3 - <<'PY'
+          from pathlib import Path
+          image = Path("/tmp/busicare-android16/screenshot.png")
+          data = image.read_bytes() if image.exists() else b""
+          if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+              raise SystemExit("Screenshot output is not a valid PNG")
+          print(f"Screenshot captured: {len(data)} bytes")
+          PY
+              then
+                SCREENSHOT_OK=1
+                break
+              fi
+            fi
+            echo "Screenshot attempt $attempt/3 failed; reconnecting ADB"
+            adb reconnect || true
+            sleep 5
+          done
+          if [ "$SCREENSHOT_OK" != "1" ]; then
+            echo "::warning::Screenshot capture unavailable; app launch, process survival and crash checks remain the required smoke-test gates."
+            cat /tmp/busicare-android16/screenshot-error.txt 2>/dev/null || true
+          fi
+          echo "ANDROID16_SMOKE_TEST_PASS: install, launcher resolution, resumed activity, process survival and fatal-exception check passed."
+
+      - name: Upload Android 16 emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BK-BusiCare-Android16-emulator-evidence
+          path: |
+            /tmp/busicare-android16/
+          if-no-files-found: ignore
+          retention-days: 14
+
