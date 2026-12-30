@@ -41,7 +41,7 @@ jobs:
       - name: Build portable web assets
         run: npm run build -- --base ./
       - name: Package Windows x64 NSIS installer
-        run: npx electron-builder --win nsis --x64 --config electron-builder.yml
+        run: npx electron-builder --win nsis --x64 --config electron-builder.yml --publish never
       - name: Install, launch and uninstall packaged application
         shell: pwsh
         run: |
