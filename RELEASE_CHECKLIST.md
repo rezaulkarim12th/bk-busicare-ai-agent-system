@@ -25,11 +25,10 @@ Reviewed: 2026-12-30
 - [ ] Verify Windows installer signature and installation behavior on a clean Windows device.
 
 ## Android
-- [ ] Signed release APK build and upload.
-- [ ] Verify keystore Base64 secret. The 2026-12-29 run failed at Base64 decode before Gradle build.
-- [x] Signing workflow updated in commit `def097f4bd94e8ff49eb4d8e6ea98f84f6823f49` to normalize whitespace, URL-safe Base64 and missing padding.
-- [ ] Manually dispatch the updated signed release workflow.
-- [ ] Confirm `apksigner verify --verbose` passes and record the APK SHA-256.
+- [x] Signed release APK built and uploaded in Run [52672129873](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52672129873).
+- [x] Keystore validation, signed release build, APK signature verification and artifact upload passed.
+- [x] Artifact SHA-256 digest recorded: `9d7854bf64599b2096b8aff4035a5083bb1fb45db3a47754490bcc84d6afc3b4`.
+- [ ] Install/launch/login/navigation/crash smoke test on Android 16 emulator and a physical Android device.
 - [ ] Android 16 emulator install/launch/crash smoke test and physical-device QA.
 
 ## Backend and integrations
@@ -46,4 +45,4 @@ Reviewed: 2026-12-30
 
 ## Current decision
 
-The web app and Windows build are available, and the main-branch UI regression suite passed 68/68 tests. Signed Android APK and verified Windows NSIS installer remain outstanding. All 31 menus are navigable, but not every module is connected to a live external service.
+The web app and Windows x64 build are available; the main-branch UI regression suite passed 68/68 tests; and the signed Android APK plus CI signature verification succeeded in Run #23. The Windows NSIS install/launch/uninstall test remains queued on the self-hosted runner. Physical-device QA, live backend acceptance and external integrations remain open. All 31 menus are navigable, but not every module is connected to a live external service.
