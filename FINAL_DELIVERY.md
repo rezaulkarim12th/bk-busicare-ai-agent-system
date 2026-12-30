@@ -17,48 +17,38 @@ Live web app: https://rezaulkarim12th.github.io/bk-busicare-ai-agent-system/
 - Supabase Auth/workspace portal and multi-tenant/RLS foundations in source.
 - AI prompt generation and AI draft workflows where configured. Universal live AI, autonomous agent execution and live third-party integrations are not claimed.
 
-## CI and artifact evidence
+## Latest CI and artifact evidence (2026-12-30)
 
-### Android signed release
-- Run: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52672129873
-- Status: success; keystore validation, signed build, APK signature verification and artifact upload passed.
-- Artifact: BK-BusiCare-One-Android-Signed-Release-APK
-- Size: 3,356,913 bytes; artifact ID: 18206504830.
-- SHA-256: 9d7854bf64599b2096b8aff4035a5083bb1fb45db3a47754490bcc84d6afc3b4
-- Artifact expiry: 2027-01-29.
+- **Android signed release #24 — SUCCESS:** https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52709533664
+  - Signed APK artifact is available in the run's Artifacts section.
+- **Android 16 emulator smoke test #6 — SUCCESS:** https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52707402007
+  - Automated install/launch/crash smoke checks passed. This is not a test of every menu or a physical phone.
+- **Windows installer #70 — SUCCESS:** https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52709549831
+  - Windows installer artifact is available in the run's Artifacts section; the workflow's install/launch/uninstall smoke test passed.
+- **GitHub Pages deployment #696 — SUCCESS:** https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52709549867
+  - Live URL: https://rezaulkarim12th.github.io/bk-busicare-ai-agent-system/
 
-### Windows installer
-- Run #69: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52702104113
-- Status: success.
-- Passed: dependency install, project tests, Windows packaging, NSIS x64 installer creation, install, application launch, uninstall and artifact upload.
-- Artifact: BK-BusiCare-One-Windows-NSIS-x64
-- Size: 122,232,189 bytes; artifact ID: 18220167672.
-- SHA-256: d835a2456f52650fbff66206381edc72d080da36ce37cf1893c17aeee1e29437
-- Artifact expiry: 2027-01-29.
+Download the current APK and Windows installer from the **Artifacts** section of the matching successful run above. Older artifact IDs and hashes are intentionally not presented as current release checksums.
 
-### Web deployment
-- GitHub Pages Run #685: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52702104155
-- Status: success.
-- Live URL: https://rezaulkarim12th.github.io/bk-busicare-ai-agent-system/
+## Backend snapshot and functional boundaries
 
-## Functional boundaries
+The latest connected Supabase audit observed an ACTIVE_HEALTHY project, 14 public tables with RLS enabled, and 6 active Edge Functions with JWT verification enabled. A Leaked Password Protection warning remains; it was not changed. These observations do not replace signed-in browser/API acceptance tests or prove every policy and function works end-to-end.
 
 The 31 menus are navigable and 23 workspace modules support local browser-profile record management. This does not mean every module is connected to a live external service.
 
-Not certified as live/production-ready: Microsoft account APIs, external social publishing, Meta/Google/TikTok ads, customer messaging, Shopify/WooCommerce commerce, live inventory/order systems, checkout/payment processing, shipping APIs, scheduled background automation, autonomous AI agents, AI video rendering, production monitoring and operational backups. External publishing, messaging, CRM mutations and advertising spend must remain behind explicit human approval.
+Not certified as live/production-ready: Microsoft account APIs, external social publishing, Meta/Google/TikTok ads, customer messaging, Shopify/WooCommerce commerce, live inventory/order systems, checkout/payment processing, shipping APIs, scheduled background automation, autonomous AI agents, AI video rendering, production monitoring and operational backups. AI provider availability is not assumed. External publishing, messaging, CRM mutations and advertising spend must remain behind explicit human approval.
 
 ## Remaining acceptance gates
 
-1. Install and test the signed APK on an Android 16 emulator and a physical Android device, including launch, login/navigation and crash checks. CI signature verification is not physical-device QA.
-2. Revalidate the current TEST Supabase project, Auth, exact-origin CORS, Edge Functions and two-user/two-workspace RLS/role boundaries.
-3. Verify server-side AI provider configuration without exposing secrets in the client.
+1. Install and test the signed APK on a physical Android device, including login, all-menu navigation, data persistence and crash checks. The Android 16 emulator CI smoke test has passed.
+2. Run signed-in two-user/two-workspace Supabase Auth, REST API and RLS/role-boundary acceptance tests.
+3. Verify server-side AI provider configuration and perform a controlled end-to-end test without exposing secrets in the client.
 4. Test backup/restore, privacy, monitoring and incident recovery.
 5. Complete provider-specific end-to-end tests before enabling any external integration or describing it as connected.
+6. Verify the Windows installer on a separate clean Windows device if available.
 
 ## Release decision
 
-**Delivered and CI-verified:** responsive web app, 31 navigable menus, 23 local workspace modules, signed Android APK, Windows NSIS installer with install/launch/uninstall smoke test, and successful GitHub Pages deployment.
+**Delivered and CI-verified:** responsive web app, 31 navigable menus, 23 local workspace modules, signed Android APK, Android 16 emulator smoke test, Windows installer with install/launch/uninstall smoke test, and successful GitHub Pages deployment.
 
-**Still awaiting live acceptance:** physical Android QA, current live Supabase/Auth/RLS validation, provider integrations and operational recovery/monitoring. Therefore this is a successful multi-platform build delivery, not a claim that every SaaS integration is production-certified.
-
-Download artifacts from the **Artifacts** section on the relevant successful workflow run page. GitHub artifact links expire; the expiry date is shown on each run page.
+**Still awaiting live acceptance:** physical Android QA, signed-in Supabase/Auth/API/RLS testing, provider integrations and operational recovery/monitoring. This is a successful multi-platform build delivery, not a claim that every menu has passed hands-on acceptance or that every SaaS integration is production-certified.
