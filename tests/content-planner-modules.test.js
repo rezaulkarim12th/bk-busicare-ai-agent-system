@@ -52,3 +52,9 @@ test('Content Planner UI renders module navigation and a planning-only brief for
   assert.match(source, /Planning mode · No live execution/);
   assert.match(source, /planner-download/);
 });
+
+test('planning brief joins fields with real line breaks, not visible backslash-n text', async () => {
+  const source = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
+  assert.match(source, /\.join\('\\n'\);const output=document\.querySelector\('#planner-brief-output'\)/);
+  assert.doesNotMatch(source, /\.join\('\\\\n'\);const output=document\.querySelector\('#planner-brief-output'\)/);
+});
