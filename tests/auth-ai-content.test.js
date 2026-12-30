@@ -52,3 +52,20 @@ test('AI Content Studio saves and restores unfinished form drafts per workspace'
   assert.ok(source.includes('bkbusicare-ai-form-v1:'));
   assert.ok(source.includes('sessionStorage.removeItem(draftKey)'));
 });
+
+
+test('Content Planner deletion is owner/admin-only, confirmed, duplicate-guarded, and workspace-scoped', async () => {
+  const source = await readFile(new URL('../src/auth-portal.js', import.meta.url), 'utf8');
+  const start = source.indexOf("root.querySelectorAll('[data-action=\"delete-lead\"],[data-action=\"delete-content\"]')");
+  const end = source.indexOf("\n    root.querySelectorAll('[data-action=\"edit-lead\"]')", start);
+  assert.ok(start >= 0 && end > start);
+  const handler = source.slice(start, end);
+  assert.match(handler, /!\['owner','admin'\]\.includes\(activeRole\)/);
+  assert.match(handler, /if \(!confirm\('Permanently delete this record\?'\)\) return/);
+  assert.match(handler, /b\.dataset\.deleting === 'true'/);
+  assert.match(handler, /\.eq\('id', recordId\)/);
+  assert.match(handler, /\.eq\('workspace_id', activeId\)/);
+  assert.match(handler, /\.select\('id'\)\s*\.single\(\)/);
+  assert.match(handler, /if \(!deleted\.data\?\.id\)/);
+  assert.match(handler, /Other workspace records have been kept/);
+});
