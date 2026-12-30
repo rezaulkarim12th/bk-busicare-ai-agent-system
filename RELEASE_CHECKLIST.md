@@ -12,8 +12,8 @@ Reviewed: 2026-12-30
 - [x] Automated UI/navigation regression suite previously passed 68/68 tests.
 
 ## Web
-- [x] Latest GitHub Pages deployment #698 succeeded: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52715598675
-- [x] Dependency vulnerability audit, Supabase Edge Function type-check, migration safety, JavaScript syntax, production build and Pages deployment passed in run #698.
+- [x] Latest GitHub Pages deployment #700 succeeded: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52747757548
+- [x] Dependency vulnerability audit, Supabase Edge Function type-check, migration safety, JavaScript syntax, production build and Pages deployment passed in run #700.
 - [x] Live web app published: https://rezaulkarim12th.github.io/bk-busicare-ai-agent-system/
 - [ ] Complete signed-in browser authentication and cloud API acceptance tests.
 
