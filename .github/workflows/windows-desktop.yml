@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/windows-desktop.yml'
+      - '.github/workflows/android-16-emulator-smoke.yml'
       - 'capacitor.config.json'
       - 'electron-main.cjs'
       - 'electron-preload.cjs'
