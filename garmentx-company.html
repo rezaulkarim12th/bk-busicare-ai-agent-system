@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#163a63">
+<title>GarmentX One | Company Registration</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#172b42;background:#f3f6fa;--navy:#163a63;--green:#239447;--aqua:#84f0f0;--line:#dce5ee}
+*{box-sizing:border-box}body{margin:0}.top{background:linear-gradient(115deg,#102b4b,#163a63);color:#fff;padding:20px max(20px,calc((100% - 1120px)/2));display:flex;justify-content:space-between;align-items:center;gap:16px}.brand{font-weight:800;font-size:20px}.brand small{display:block;color:#b9d0e7;font-size:10px;letter-spacing:2px;margin-top:3px}.tag{font-size:12px;color:#d7e6f4}.wrap{max-width:1120px;margin:28px auto;padding:0 18px}.intro h1{font-size:clamp(26px,4vw,38px);margin:0 0 8px;color:var(--navy)}.intro p{color:#61758a;line-height:1.65;margin:0;max-width:760px}.notice{margin:20px 0;padding:13px 16px;border:1px solid #f0d79c;background:#fff9e9;color:#74551a;border-radius:12px;font-size:13px;line-height:1.5}.tabs{display:flex;gap:8px;margin:22px 0;flex-wrap:wrap}.tabs button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:11px 16px;color:var(--navy);font-weight:700;cursor:pointer}.tabs button.active{background:var(--navy);color:#fff;border-color:var(--navy)}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:clamp(17px,3vw,28px);box-shadow:0 8px 24px #18395b0b}.panel h2{font-size:20px;color:var(--navy);margin:0 0 5px}.sub{font-size:13px;color:#708196;margin:0 0 22px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.field{display:grid;gap:7px}.field.full{grid-column:1/-1}label{font-size:12px;font-weight:700;color:#40566d}input,select,textarea{width:100%;border:1px solid #ccd8e4;border-radius:9px;padding:12px;font:inherit;font-size:14px;color:#20374d;background:white;min-height:44px}textarea{min-height:95px;resize:vertical}input:focus,select:focus,textarea:focus{outline:3px solid #84f0f044;border-color:#378a9a}.help{font-size:11px;color:#8090a1}.checks{display:flex;flex-wrap:wrap;gap:10px}.checks label{display:flex;align-items:center;gap:7px;border:1px solid var(--line);padding:9px 11px;border-radius:9px;font-weight:500}.checks input{width:auto;min-height:auto}.actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px}.btn{border:0;border-radius:9px;padding:12px 18px;font-weight:750;cursor:pointer}.primary{background:var(--green);color:#fff}.secondary{background:#edf2f7;color:var(--navy)}.status{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}.metric{background:#f7fafc;border:1px solid var(--line);border-radius:12px;padding:15px}.metric b{display:block;font-size:20px;color:var(--navy)}.metric span{font-size:11px;color:#73859a}.empty{border:1px dashed #b9c9d8;border-radius:12px;padding:28px;text-align:center;color:#6c8095;line-height:1.6}.hidden{display:none}.foot{font-size:11px;color:#8292a3;text-align:center;padding:24px}
+@media(max-width:640px){.top{align-items:flex-start;flex-direction:column}.grid,.status{grid-template-columns:1fr}.actions{flex-direction:column}.actions button{width:100%}.tabs button{flex:1}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">GarmentX One<small>POWERED BY BK-BUSICARE</small></div><div class="tag">One Platform. Endless Opportunities.</div></header>
+<main class="wrap">
+<section class="intro"><h1>Company Registration & Verification</h1><p>Create your garment business profile to connect with verified buyers, suppliers, manufacturers and service partners across Bangladesh and international markets.</p></section>
+<div class="notice"><b>Preview environment:</b> This interface is a front-end prototype. It does not submit or save company information, upload documents, or contact a verification team. Secure backend connection and private evidence storage are pending.</div>
+<nav class="tabs" aria-label="Company workspace sections"><button class="active" data-tab="register">Company Registration</button><button data-tab="profile">Company Profile</button><button data-tab="verification">Verification Status</button></nav>
+<section id="register" class="panel">
+<h2>Business information</h2><p class="sub">Fields marked * are required in the planned registration workflow.</p>
+<form id="company-form">
+<div class="grid">
+<div class="field"><label for="legal">Legal company name *</label><input id="legal" required maxlength="180" placeholder="Registered legal name"></div>
+<div class="field"><label for="display">Display name *</label><input id="display" required maxlength="140" placeholder="Public-facing company name"></div>
+<div class="field"><label for="type">Business type *</label><select id="type" required><option value="">Select business type</option><option>Garment Manufacturer</option><option>Buying House</option><option>Fabric / Textile Supplier</option><option>Accessories Supplier</option><option>Exporter</option><option>Importer</option><option>Brand / Retailer</option><option>Service Provider</option><option>Other</option></select></div>
+<div class="field"><label for="country">Country *</label><select id="country" required><option value="BD">Bangladesh</option><option value="IN">India</option><option value="PK">Pakistan</option><option value="CN">China</option><option value="TR">Türkiye</option><option value="VN">Vietnam</option><option value="OTHER">Other country</option></select></div>
+<div class="field"><label for="email">Business email *</label><input id="email" type="email" required maxlength="254" placeholder="name@company.com"></div>
+<div class="field"><label for="phone">Business phone</label><input id="phone" type="tel" maxlength="40" placeholder="+880..."></div>
+<div class="field"><label for="contact">Primary contact person *</label><input id="contact" required maxlength="120" placeholder="Full name"></div>
+<div class="field"><label for="website">Company website</label><input id="website" type="url" maxlength="300" placeholder="https://"></div>
+<div class="field full"><label for="address">Registered business address *</label><textarea id="address" required maxlength="1000" placeholder="Street, city, postal code, country"></textarea></div>
+<div class="field full"><label for="description">Company overview</label><textarea id="description" maxlength="3000" placeholder="Describe products, production capacity, certifications and services"></textarea><span class="help">Do not include confidential buyer information or personal identity documents here.</span></div>
+<div class="field full"><label>Business capabilities</label><div class="checks"><label><input type="checkbox" value="Knitwear"> Knitwear</label><label><input type="checkbox" value="Woven"> Woven</label><label><input type="checkbox" value="Denim"> Denim</label><label><input type="checkbox" value="Sweater"> Sweater</label><label><input type="checkbox" value="Textile"> Textile</label><label><input type="checkbox" value="Accessories"> Accessories</label><label><input type="checkbox" value="Compliance"> Compliance</label><label><input type="checkbox" value="Logistics"> Logistics</label></div></div>
+<div class="field full"><label for="markets">Export markets / countries served</label><input id="markets" maxlength="500" placeholder="e.g. EU, USA, UK, Canada"></div>
+</div>
+<div class="actions"><button class="btn secondary" type="reset">Clear form</button><button class="btn primary" type="submit">Validate preview</button></div>
+<p id="form-result" class="help" role="status" aria-live="polite"></p>
+</form>
+</section>
+<section id="profile" class="panel hidden"><h2>Company profile dashboard</h2><p class="sub">The planned company workspace will display approved public business details and membership controls.</p><div class="status"><div class="metric"><b>—</b><span>Profile completion</span></div><div class="metric"><b>Not connected</b><span>Workspace account</span></div><div class="metric"><b>—</b><span>Verification</span></div></div><div class="empty">No company profile is connected in this preview.<br>After secure backend integration, registered company details will appear here.</div></section>
+<section id="verification" class="panel hidden"><h2>Verification status</h2><p class="sub">Verification requests will be reviewed by an authorized GarmentX One administrator.</p><div class="empty"><b>Not submitted</b><br>No verification request exists in this preview.<br><br>Private document upload, reviewer decisions and audit history will be enabled only after secure storage and server-side authorization tests pass.</div></section>
+</main><footer class="foot">GarmentX One · BK-BusiCare · Responsive interface preview</footer>
+<script>
+const tabs=[...document.querySelectorAll('[data-tab]')];
+tabs.forEach(button=>button.addEventListener('click',()=>{tabs.forEach(b=>b.classList.toggle('active',b===button));['register','profile','verification'].forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==button.dataset.tab));}));
+document.getElementById('company-form').addEventListener('submit',event=>{event.preventDefault();const form=event.currentTarget;if(!form.reportValidity())return;document.getElementById('form-result').textContent='Preview validation passed. No information was transmitted or saved. Backend submission is not enabled yet.';});
+</script>
+</body></html>

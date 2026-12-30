@@ -3,7 +3,7 @@
 begin;
 
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(43);
 
 -- Seed isolated identities and two tenants as the database owner.
 insert into auth.users (id, aud, role, email, encrypted_password)
@@ -180,6 +180,77 @@ select throws_ok(
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
 select is((select count(*)::integer from public.audit_events), 0,
   'workspace viewer cannot read audit events');
+
+-- GarmentX One company profile and verification boundaries.
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+insert into public.company_profiles (
+  workspace_id, legal_name, display_name, country_code, business_type,
+  business_email, contact_name
+) values (
+  'aaaaaaaa-0000-4000-8000-000000000001',
+  'Tenant A Garments Limited', 'Tenant A Garments', 'BD', 'garment_factory',
+  'compliance@example.invalid', 'Test Owner'
+);
+select is((select count(*)::integer from public.company_profiles
+  where workspace_id = 'aaaaaaaa-0000-4000-8000-000000000001'), 1,
+  'workspace owner can create one company profile');
+
+select throws_ok(
+  $insert into public.company_verification_requests (workspace_id, company_profile_id, submitted_by)
+    select workspace_id, id, '10000000-0000-4000-8000-000000000001'
+    from public.company_profiles where workspace_id = 'aaaaaaaa-0000-4000-8000-000000000001'$,
+  '42501', null, 'browser owner cannot forge a verification request directly'
+);
+
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000004', true);
+select throws_ok(
+  $select public.submit_company_verification('aaaaaaaa-0000-4000-8000-000000000001', 'Member attempt')$,
+  'P0001', null, 'workspace member cannot submit company verification'
+);
+
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+select lives_ok(
+  $select public.submit_company_verification('aaaaaaaa-0000-4000-8000-000000000001', 'Factory registration evidence will follow')$,
+  'workspace owner can submit verification through the atomic RPC'
+);
+select is((select verification_status from public.company_profiles
+  where workspace_id = 'aaaaaaaa-0000-4000-8000-000000000001'),
+  'pending', 'submission RPC moves company profile to pending');
+select is((select count(*)::integer from public.company_verification_requests
+  where workspace_id = 'aaaaaaaa-0000-4000-8000-000000000001' and status = 'pending'),
+  1, 'submission RPC creates exactly one pending verification request');
+select is((select count(*)::integer from public.audit_events
+  where workspace_id = 'aaaaaaaa-0000-4000-8000-000000000001'
+    and action = 'company.verification_submitted'),
+  1, 'submission RPC records an audit event atomically');
+
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
+select is((select count(*)::integer from public.company_verification_requests
+  where workspace_id = 'aaaaaaaa-0000-4000-8000-000000000001'),
+  0, 'workspace viewer cannot read verification requests');
+
+select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000001', true);
+select is((select count(*)::integer from public.company_profiles), 0,
+  'member in another workspace cannot read company profiles');
+
+set local role service_role;
+select set_config('request.jwt.claim.role', 'service_role', true);
+select lives_ok(
+  $select public.review_company_verification(
+    (select id from public.company_verification_requests
+      where workspace_id = 'aaaaaaaa-0000-4000-8000-000000000001' and status = 'pending'),
+    '10000000-0000-4000-8000-000000000001',
+    'verified',
+    'Local RLS test review'
+  )$,
+  'service role can review a pending verification request'
+);
+select is((select verification_status from public.company_profiles
+  where workspace_id = 'aaaaaaaa-0000-4000-8000-000000000001'),
+  'verified', 'service-role review updates company verification status');
+
+reset role;
+select set_config('request.jwt.claim.role', 'authenticated', true);
 
 select * from finish();
 rollback;
