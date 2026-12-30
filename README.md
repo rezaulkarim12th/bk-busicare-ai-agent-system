@@ -6,8 +6,9 @@ Responsive business workspace application for BK-BusiCare. The main branch inclu
 
 - Web: GitHub Pages build/deploy succeeded in run [52571755653](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52571755653).
 - Windows: x64 build succeeded in run [52571755561](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52571755561); 68 automated tests passed, 0 failed.
-- Android signed release: run [52592349852](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52592349852) failed during keystore Base64 decoding. The signing workflow was updated in commit `def097f`; a new manual signed build and signature verification remain required.
-- Windows NSIS installer: PR [#49](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/pull/49) is open for install/launch/uninstall validation and has not yet been merged.
+- Android signed release: [Run #23](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52672129873) succeeded; keystore validation, APK build, signature verification and artifact upload passed. Artifact: `BK-BusiCare-One-Android-Signed-Release-APK` (3,356,913 bytes), SHA-256 `9d7854bf64599b2096b8aff4035a5083bb1fb45db3a47754490bcc84d6afc3b4`.
+- Windows NSIS installer: install/launch/uninstall smoke-test runs [52607899524](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52607899524) and [52607905219](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52607905219) are still queued on the self-hosted Windows runner. The earlier Windows x64 build and 68-test suite passed, but the NSIS lifecycle is not yet certified.
+- Remaining QA: physical Android install/login/navigation tests, live Supabase browser/API acceptance and third-party integration verification.
 
 ## Run locally
 
