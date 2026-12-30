@@ -313,6 +313,40 @@ if (hasUrl !== hasKey) {
       note('The AI form draft could not be temporarily saved in this browser.', true);
     }
   }
+
+  // Preserve unfinished Content Planner posts while navigating between workspace pages.
+  function contentFormDraftKey() {
+    return session?.user?.id && activeId ? 'bkbusicare-content-form-v1:' + session.user.id + ':' + activeId : '';
+  }
+  function persistContentFormDraft(form) {
+    const key = contentFormDraftKey();
+    if (!key || !form) return;
+    try {
+      const values = Object.fromEntries(new FormData(form).entries());
+      sessionStorage.setItem(key, JSON.stringify({ values }));
+    } catch {
+      note('The Content Planner draft could not be temporarily saved. Keep a copy in Notes.', true);
+    }
+  }
+  function restoreContentFormDraft(form) {
+    const key = contentFormDraftKey();
+    if (!key || !form) return;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(key) || 'null');
+      if (!saved || typeof saved !== 'object' || !saved.values) return;
+      for (const [name, value] of Object.entries(saved.values)) {
+        const control = form.elements.namedItem(name);
+        if (control && typeof value === 'string') control.value = value;
+      }
+      note('Unfinished Content Planner draft restored on this device.');
+    } catch {
+      note('The saved temporary Content Planner draft could not be restored. Check Notes for your backup.', true);
+    }
+  }
+  function clearContentFormDraft() {
+    const key = contentFormDraftKey();
+    if (key) { try { sessionStorage.removeItem(key); } catch { /* storage may be unavailable */ } }
+  }
   function restoreAiFormDraft(form) {
     const key = aiFormDraftKey();
     if (!key || !form) return;
@@ -392,7 +426,14 @@ if (hasUrl !== hasKey) {
     return leads.map(l => '<tr><td data-label="Name"><b>' + safe(l.name) + '</b><br><small>' + safe(l.company) + ' · ' + safe(l.phone) + ' · ' + safe(l.email) + '</small></td><td data-label="Service">' + safe(l.service) + '</td><td data-label="Status">' + (activeRole==='viewer'?safe(l.status):'<select data-lead-status="' + safe(l.id) + '">' + ['New','Contacted','Proposal','Won','Lost'].map(s => '<option' + (l.status===s?' selected':'') + '>' + s + '</option>').join('') + '</select>') + '</td><td data-label="Value">BDT ' + Number(l.value || 0).toLocaleString('en-BD') + '</td><td data-label="Actions">' + (activeRole==='viewer'?'':button('Edit','edit-lead',' data-id="' + safe(l.id) + '"')) + ((activeRole==='owner'||activeRole==='admin')?button('Delete','delete-lead',' data-id="' + safe(l.id) + '"'):'') + '</td></tr>').join('') || '<tr><td colspan="5">No leads yet.</td></tr>';
   }
   function contentRows() {
-    return contentItems.map(c => '<tr><td data-label="Title"><b>' + safe(c.title) + '</b><br><small>' + safe(c.body) + '</small></td><td data-label="Platform">' + safe(c.platform) + '</td><td data-label="Schedule">' + safe(c.scheduled_at || 'Not scheduled') + '</td><td data-label="Status">' + (activeRole==='viewer'?safe(c.status):'<select data-content-status="' + safe(c.id) + '">' + ['Draft','Needs approval','Approved','Scheduled','Published','Failed'].map(s => '<option' + (c.status===s?' selected':'') + '>' + s + '</option>').join('') + '</select>') + '</td><td data-label="Actions">' + (activeRole==='viewer'?'':button('Edit','edit-content',' data-id="' + safe(c.id) + '"')) + ((activeRole==='owner'||activeRole==='admin')?button('Delete','delete-content',' data-id="' + safe(c.id) + '"'):'') + '</td></tr>').join('') || '<tr><td colspan="5">No content items yet.</td></tr>';
+    const editableStatuses = ['Draft','Needs approval','Approved'];
+    return contentItems.map(c => {
+      const canEditStatus = activeRole !== 'viewer' && editableStatuses.includes(c.status);
+      const statusCell = activeRole === 'viewer' || !canEditStatus
+        ? safe(c.status) + (!editableStatuses.includes(c.status) ? '<br><small>Execution status is read-only until a verified publishing integration is enabled.</small>' : '')
+        : '<select data-content-status="' + safe(c.id) + '">' + editableStatuses.map(status => '<option' + (c.status===status?' selected':'') + '>' + status + '</option>').join('') + '</select>';
+      return '<tr><td data-label="Title"><b>' + safe(c.title) + '</b><br><small>' + safe(c.body) + '</small></td><td data-label="Platform">' + safe(c.platform) + '</td><td data-label="Schedule">' + safe(c.scheduled_at || 'Not scheduled') + '</td><td data-label="Status">' + statusCell + '</td><td data-label="Actions">' + (activeRole==='viewer'?'':button('Copy','copy-content',' data-id="' + safe(c.id) + '"') + button('Edit','edit-content',' data-id="' + safe(c.id) + '"')) + ((activeRole==='owner'||activeRole==='admin')?button('Delete','delete-content',' data-id="' + safe(c.id) + '"'):'') + '</td></tr>';
+    }).join('') || '<tr><td colspan="5">No content items yet.</td></tr>';
   }
   function portalView() {
     const w = workspaces.find(x => x.id === activeId);
@@ -415,10 +456,17 @@ if (hasUrl !== hasKey) {
     root.querySelector('#logout').onclick = logout;
     root.querySelector('#workspace-select').onchange = async e => {
       persistAiFormDraft(root.querySelector('#ai-content-form'));
+      persistContentFormDraft(root.querySelector('#content-form'));
       activeId=e.target.value;
       aiDraft = null;
       await refresh();
     };
+    const currentContentForm = root.querySelector('#content-form');
+    if (currentContentForm) {
+      restoreContentFormDraft(currentContentForm);
+      currentContentForm.addEventListener('input', () => persistContentFormDraft(currentContentForm));
+      currentContentForm.addEventListener('change', () => persistContentFormDraft(currentContentForm));
+    }
     const currentAiForm = root.querySelector('#ai-content-form');
     if (currentAiForm) {
       restoreAiFormDraft(currentAiForm);
@@ -427,6 +475,7 @@ if (hasUrl !== hasKey) {
     }
     root.querySelectorAll('[data-page]').forEach(b => b.onclick = () => {
       persistAiFormDraft(root.querySelector('#ai-content-form'));
+      persistContentFormDraft(root.querySelector('#content-form'));
       page=b.dataset.page;
       portalView();
       bindDataActions();
@@ -492,16 +541,28 @@ if (hasUrl !== hasKey) {
     };
     const saveAi = root.querySelector('[data-action="save-ai-draft"]');
     if (saveAi) saveAi.onclick = async () => {
-      if (!aiDraft || activeRole === 'viewer') return;
+      if (!aiDraft || activeRole === 'viewer' || saveAi.dataset.saving === 'true') return;
+      saveAi.dataset.saving = 'true';
       saveAi.disabled = true;
       const payload = { workspace_id: activeId, title: aiDraft.title, platform: aiDraft.platform, body: aiDraft.text, created_by: session.user.id, status: 'Draft' };
-      const result = await supabase.from('content_items').insert(payload);
-      if (result.error) { saveAi.disabled = false; note(result.error.message, true); return; }
-      aiDraft = null;
-      const draftKey = aiFormDraftKey();
-      if (draftKey) { try { sessionStorage.removeItem(draftKey); } catch { /* storage may be unavailable */ } }
-      note('AI draft saved to Content Planner.');
-      await refresh();
+      try {
+        const inserted = await supabase.from('content_items').insert(payload)
+          .select('id,title,platform,body,scheduled_at,status,created_at,updated_at').single();
+        if (inserted.error) throw inserted.error;
+        if (!inserted.data?.id) throw new Error('The AI draft was not confirmed as saved. Your draft has been kept; please try again.');
+        contentItems = [inserted.data, ...contentItems.filter(item => item.id !== inserted.data.id)];
+        aiDraft = null;
+        const draftKey = aiFormDraftKey();
+        if (draftKey) { try { sessionStorage.removeItem(draftKey); } catch { /* storage may be unavailable */ } }
+        page = 'Content Planner';
+        portalView();
+        note('AI draft saved. Previous posts have been kept.');
+      } catch (err) {
+        note(err?.message || 'Could not save the AI draft. Your draft has been kept.', true);
+        saveAi.disabled = false;
+      } finally {
+        saveAi.dataset.saving = 'false';
+      }
     };
     const inviteForm = root.querySelector('#invite-form');
     if (inviteForm) inviteForm.onsubmit = async e => {
@@ -526,12 +587,38 @@ if (hasUrl !== hasKey) {
     const cf = root.querySelector('#content-form');
     if (cf) cf.onsubmit = async e => {
       e.preventDefault();
+      if (cf.dataset.saving === 'true') return;
+      const submit = cf.querySelector('button[type="submit"],button:not([type])');
       const f = new FormData(cf);
-      const payload = {workspace_id:activeId,title:String(f.get('title')).trim(),platform:String(f.get('platform')).trim(),body:String(f.get('body')||'').trim(),scheduled_at:f.get('scheduled_at')?new Date(f.get('scheduled_at')).toISOString():null,created_by:session.user.id,status:'Draft'};
-      if (!payload.title || !payload.platform) return note('Enter a title and platform.',true);
-      const r = await supabase.from('content_items').insert(payload);
-      if (r.error) return note(r.error.message,true);
-      await refresh();
+      const title = String(f.get('title') || '').trim();
+      const platform = String(f.get('platform') || '').trim();
+      const body = String(f.get('body') || '');
+      const scheduledValue = String(f.get('scheduled_at') || '').trim();
+      if (!title || title.length > 200 || !['Facebook','Instagram','TikTok','LinkedIn','YouTube'].includes(platform) || body.length > 10000) {
+        return note('Enter a title (max 200 characters), a supported platform, and content no longer than 10,000 characters.',true);
+      }
+      const scheduledAt = scheduledValue ? new Date(scheduledValue) : null;
+      if (scheduledAt && Number.isNaN(scheduledAt.getTime())) return note('Enter a valid schedule date and time.',true);
+      const payload = {workspace_id:activeId,title,platform,body,scheduled_at:scheduledAt ? scheduledAt.toISOString() : null,created_by:session.user.id,status:'Draft'};
+      cf.dataset.saving = 'true';
+      if (submit) { submit.disabled = true; submit.textContent = 'Saving…'; }
+      note('Saving content…');
+      try {
+        const inserted = await supabase.from('content_items').insert(payload).select('id,title,platform,body,scheduled_at,status,created_at,updated_at').single();
+        if (inserted.error) throw inserted.error;
+        if (!inserted.data?.id) throw new Error('The post was not confirmed as saved. Your form data has been kept; please try again.');
+        // Keep the newly saved row visible immediately; a failed refresh must not hide it.
+        contentItems = [inserted.data, ...contentItems.filter(item => item.id !== inserted.data.id)];
+        clearContentFormDraft();
+        portalView();
+        note('Post saved. Previous posts have been kept.');
+        await refresh();
+      } catch (err) {
+        note(err?.message || 'Could not save this post. Your form data has been kept.',true);
+        if (submit) { submit.disabled = false; submit.textContent = 'Add Content'; }
+      } finally {
+        cf.dataset.saving = 'false';
+      }
     };
     root.querySelectorAll('[data-lead-status]').forEach(s => s.onchange = async () => {
       const r = await supabase.from('leads').update({status:s.value}).eq('id',s.dataset.leadStatus).eq('workspace_id',activeId);
@@ -555,12 +642,50 @@ if (hasUrl !== hasKey) {
       const r = await supabase.from('leads').update({name:name.trim(),company:prompt('Company',item.company)||'',service:prompt('Service',item.service)||'',phone:prompt('Phone',item.phone)||'',email:prompt('Email',item.email)||'',notes:prompt('Notes',item.notes)||''}).eq('id',item.id).eq('workspace_id',activeId);
       if (r.error) note(r.error.message,true); else await refresh();
     });
+    root.querySelectorAll('[data-action="copy-content"]').forEach(b => b.onclick = async () => {
+      const item = contentItems.find(x => x.id === b.dataset.id);
+      if (!item) return;
+      const text = String(item.body || '');
+      if (!text.trim()) { note('This post has no text to copy.', true); return; }
+      b.disabled = true;
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const field = document.createElement('textarea');
+          field.value = text;
+          field.setAttribute('readonly', '');
+          field.style.position = 'fixed';
+          field.style.opacity = '0';
+          document.body.appendChild(field);
+          field.select();
+          const copied = document.execCommand('copy');
+          field.remove();
+          if (!copied) throw new Error('Clipboard access is unavailable. Select and copy the post text manually.');
+        }
+        note('Post copied. Saved posts remain unchanged.');
+      } catch (err) {
+        note(err?.message || 'Could not copy this post. Saved posts remain unchanged.', true);
+      } finally {
+        b.disabled = false;
+      }
+    });
     root.querySelectorAll('[data-action="edit-content"]').forEach(b => b.onclick = async () => {
       const item = contentItems.find(x=>x.id===b.dataset.id);
       if (!item) return;
       const title = prompt('Content title',item.title);
-      if (title===null) return;
-      const r = await supabase.from('content_items').update({title:title.trim(),platform:prompt('Platform',item.platform)||item.platform,body:prompt('Content',item.body)||''}).eq('id',item.id).eq('workspace_id',activeId);
+      if (title === null) return;
+      const platform = prompt('Platform',item.platform);
+      if (platform === null) return;
+      const body = prompt('Content',item.body || '');
+      if (body === null) return;
+      const cleanTitle = title.trim();
+      const cleanPlatform = platform.trim();
+      if (!cleanTitle || cleanTitle.length > 200 || !['Facebook','Instagram','TikTok','LinkedIn','YouTube'].includes(cleanPlatform) || body.length > 10000) {
+        note('Enter a title (max 200 characters), a supported platform, and content no longer than 10,000 characters.',true);
+        return;
+      }
+      const r = await supabase.from('content_items').update({title:cleanTitle,platform:cleanPlatform,body}).eq('id',item.id).eq('workspace_id',activeId);
       if (r.error) note(r.error.message,true); else await refresh();
     });
   }
