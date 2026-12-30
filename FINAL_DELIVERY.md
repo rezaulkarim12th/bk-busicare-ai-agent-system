@@ -26,8 +26,8 @@ The main branch contains the BK-BusiCare One responsive Vite application, packag
 - GitHub Pages build/deploy run 52571755653 succeeded on 2026-12-29.
 - Windows x64 artifact from run 52571755561: `BK-BusiCare-One-Windows-0.2.0.exe`, 111,136,378 bytes.
 - SHA-256: `0fc760009b88115dd37ab1ff4e5e9b7d7361c3d0252a62405923ef70639be2d6`.
-- Android Signed Release run 52592349852 failed before the build because `ANDROID_RELEASE_KEYSTORE_BASE64` could not be decoded (`base64: invalid input`). The other three required secret names were present in the runner environment, but the keystore payload itself was not valid standard Base64 for that run.
-- Commit `def097f4bd94e8ff49eb4d8e6ea98f84f6823f49` updates the signing workflow to normalize whitespace, URL-safe Base64 and missing padding, and to emit a safe actionable validation error. A new signed workflow run and APK signature verification are still required.
+- Android Signed Release run [52672129873](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52672129873) succeeded on 2026-12-30. Keystore validation, signed APK build, APK signature verification, artifact upload and temporary key cleanup all passed.
+- Signed Android artifact: `BK-BusiCare-One-Android-Signed-Release-APK`, 3,356,913 bytes; artifact ID `18206504830`; SHA-256 digest `9d7854bf64599b2096b8aff4035a5083bb1fb45db3a47754490bcc84d6afc3b4`. GitHub artifact expires 2027-01-29.
 - The main-branch Windows workflow and electron-builder.yml now target an NSIS setup installer with per-user install directory and shortcuts. Runs 52607899524 and 52607905219 are queued on the self-hosted Windows x64 runner; silent install, app launch and silent uninstall must pass before the NSIS artifact is certified. PR #49 was closed as superseded because these changes are now on main.
 
 ## Functional scope and boundaries
@@ -40,16 +40,16 @@ The current TEST Supabase foundation and its prior security observations are doc
 
 ## Remaining release gates
 
-1. Correct the value stored in GitHub repository secret `ANDROID_RELEASE_KEYSTORE_BASE64` by Base64-encoding the original JKS keystore file (not a certificate, text export or keytool listing). Keep the keystore password, key password and alias unchanged if they match the original keystore.
-2. Manually dispatch `Android Signed Release APK` from GitHub Actions. Confirm keystore validation, signed APK build, `apksigner verify`, and artifact upload all pass.
-3. Complete PR #49 Windows NSIS install/launch/uninstall CI and review its artifact before merging.
-4. Complete live TEST Auth, two-user/two-workspace RLS, AI provider, CORS, recovery and security checks before production data or customer workflows.
-5. Complete physical Android device QA, Windows installer QA, accessibility, backup/restore and production operations review.
+1. Complete the Windows NSIS installer build and install/launch/uninstall smoke test. The existing Windows installer runs `52607899524` and `52607905219` remain queued on the self-hosted Windows x64 runner.
+2. Recheck the GitHub Pages deployment after the latest repository updates.
+3. Complete physical Android device installation, launch, login/navigation and crash smoke tests; CI signature verification alone does not prove device-level behavior.
+4. Revalidate TEST Supabase Auth, two-user/two-workspace RLS through browser and REST, exact-origin CORS, Edge Function behavior, AI provider setup, backup/restore and recovery.
+5. Verify any external provider integrations before enabling customer-facing workflows. Live Microsoft/social/ad/commerce/payment/shipping/AI video/scheduler features are not certified as connected.
 
 ## Release decision
 
-**Delivered:** current web application, 31-menu navigation, 23 local workspace modules, successful 68-test CI, published GitHub Pages build and a Windows x64 build artifact.
+**Delivered:** responsive web application, 31 navigable primary menus, 23 local workspace modules, 68/68 UI regression tests, GitHub Pages deployment, Windows x64 build artifact, and a CI-built signed Android release APK with successful signature verification.
 
-**Not yet delivered/certified:** signed Android release APK, verified Windows NSIS installer lifecycle, full live integrations for every module, live AI automation across providers, and production SaaS readiness.
+**Not yet certified:** Windows NSIS install/launch/uninstall lifecycle, physical Android device QA, current live Supabase browser/API acceptance, all third-party integrations, operational recovery/monitoring, and production SaaS readiness.
 
-Do not label this as a fully signed multi-platform production release until the outstanding release gates above pass.
+The signed Android artifact is available from the [successful Run #23 page](https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52672129873). Do not label all platforms and integrations production-certified until the remaining release gates pass.
