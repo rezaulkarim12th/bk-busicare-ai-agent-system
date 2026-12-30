@@ -25,7 +25,7 @@ Live web app: https://rezaulkarim12th.github.io/bk-busicare-ai-agent-system/
   - Automated install/launch/crash smoke checks passed. This is not a test of every menu or a physical phone.
 - **Windows installer #70 — SUCCESS:** https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52709549831
   - Windows installer artifact is available in the run's Artifacts section; the workflow's install/launch/uninstall smoke test passed.
-- **Latest GitHub Pages deployment #698 — SUCCESS:** https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52715598675
+- **Latest GitHub Pages deployment #700 — SUCCESS:** https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52747757548
   - Dependency vulnerability audit, Supabase Edge Function type-check, migration safety checks, JavaScript syntax check, production bundle and Pages deploy all passed.
   - Live URL: https://rezaulkarim12th.github.io/bk-busicare-ai-agent-system/
 
