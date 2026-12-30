@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/android-signed-release-apk.yml'
+      - '.github/workflows/android-16-emulator-smoke.yml'
 
 permissions:
   contents: read
