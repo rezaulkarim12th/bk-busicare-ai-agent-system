@@ -25,7 +25,8 @@ Live web app: https://rezaulkarim12th.github.io/bk-busicare-ai-agent-system/
   - Automated install/launch/crash smoke checks passed. This is not a test of every menu or a physical phone.
 - **Windows installer #70 — SUCCESS:** https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52709549831
   - Windows installer artifact is available in the run's Artifacts section; the workflow's install/launch/uninstall smoke test passed.
-- **GitHub Pages deployment #696 — SUCCESS:** https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52709549867
+- **Latest GitHub Pages deployment #698 — SUCCESS:** https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52715598675
+  - Dependency vulnerability audit, Supabase Edge Function type-check, migration safety checks, JavaScript syntax check, production bundle and Pages deploy all passed.
   - Live URL: https://rezaulkarim12th.github.io/bk-busicare-ai-agent-system/
 
 Download the current APK and Windows installer from the **Artifacts** section of the matching successful run above. Older artifact IDs and hashes are intentionally not presented as current release checksums.
@@ -40,7 +41,7 @@ Not certified as live/production-ready: Microsoft account APIs, external social 
 
 ## Remaining acceptance gates
 
-1. Install and test the signed APK on a physical Android device, including login, all-menu navigation, data persistence and crash checks. The Android 16 emulator CI smoke test has passed.
+1. Install and test the signed APK on a physical Android device, including login, all-menu navigation, data persistence and crash checks. The Android 16 emulator workflow also ran the project test suite successfully before install/launch smoke checks; neither CI run tests every feature on a physical phone.
 2. Run signed-in two-user/two-workspace Supabase Auth, REST API and RLS/role-boundary acceptance tests.
 3. Verify server-side AI provider configuration and perform a controlled end-to-end test without exposing secrets in the client.
 4. Test backup/restore, privacy, monitoring and incident recovery.
