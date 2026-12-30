@@ -1,0 +1,124 @@
+name: Android 16 Emulator Smoke Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/android-16-emulator-smoke.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  android-16-emulator:
+    name: Install and launch BK-BusiCare One on Android 16
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools platforms;android-36 build-tools;36.0.0
+
+      - name: Install locked web dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run project tests
+        run: npm test
+
+      - name: Install Capacitor Android tooling
+        run: npm install --no-save --package-lock=false @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/assets@3
+
+      - name: Build web application
+        run: npm run build -- --base ./
+
+      - name: Generate and sync Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Configure Android 16 SDK levels
+        working-directory: android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          variables = Path("variables.gradle")
+          content = variables.read_text()
+          expected = {"minSdkVersion": "26", "compileSdkVersion": "36", "targetSdkVersion": "36"}
+          for key, value in expected.items():
+              content, count = re.subn(rf"(?m)^(\\s*{key}\\s*=\\s*)\\d+(\\s*)$", rf"\\g<1>{value}\\g<2>", content)
+              if count != 1:
+                  raise SystemExit(f"Expected exactly one {key}; found {count}")
+          variables.write_text(content)
+          root_build = Path("build.gradle")
+          root_content = root_build.read_text()
+          root_content, count = re.subn(r"(com\\.android\\.tools\\.build:gradle:)\\d+\\.\\d+\\.\\d+", r"\\g<1>8.9.1", root_content, count=1)
+          if count != 1:
+              raise SystemExit("Could not safely locate Android Gradle Plugin version")
+          root_build.write_text(root_content)
+          PY
+
+      - name: Build Android debug APK
+        working-directory: android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleDebug
+          test -s app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot Android 16 emulator and smoke-test app
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: |
+            set -euo pipefail
+            mkdir -p artifacts
+            adb wait-for-device
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            adb shell am force-stop com.bkbusicare.app
+            adb shell am start -n com.bkbusicare.app/.MainActivity
+            sleep 20
+            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -q 'com.bkbusicare.app'
+            adb exec-out screencap -p > artifacts/android16-app-launch.png
+            adb logcat -d -t 4000 > artifacts/android16-logcat.txt
+            if grep -A 25 'FATAL EXCEPTION' artifacts/android16-logcat.txt | grep -q 'com.bkbusicare.app'; then
+              echo 'FAIL: BK-BusiCare One crashed on Android 16.'
+              exit 1
+            fi
+            echo 'PASS: Android 16 emulator booted; app installed and MainActivity remained in foreground.'
+
+      - name: Upload Android 16 smoke-test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BK-BusiCare-One-Android-16-Emulator-Evidence
+          path: artifacts/
+          if-no-files-found: ignore
+          retention-days: 14
