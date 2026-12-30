@@ -94,9 +94,19 @@ Deno.serve(async (req: Request) => {
   const model = Deno.env.get("OPENAI_MODEL") || "gpt-5-mini";
   if (!apiKey || !model) return json({ error: "AI provider is not configured" }, 503, origin);
 
-  const { data: quotaAllowed, error: quotaError } = await admin.rpc("reserve_ai_content_generation", { target_actor: authData.user.id });
-  if (quotaError) { console.error("AI quota reservation failed", { code: quotaError.code }); return json({ error: "Usage limit service temporarily unavailable" }, 503, origin); }
-  if (quotaAllowed !== true) return json({ error: "AI usage limit reached. Try again later." }, 429, origin);
+  const { data: reservationId, error: quotaError } = await admin.rpc("reserve_ai_content_generation_v2", { target_actor: authData.user.id });
+  if (quotaError) {
+    console.error("AI quota reservation failed", { code: quotaError.code });
+    return json({ code: "AI_USAGE_SERVICE_UNAVAILABLE", error: "Usage limit service temporarily unavailable. No AI draft was generated." }, 503, origin);
+  }
+  if (reservationId === null || reservationId === undefined) {
+    return json({ code: "AI_USAGE_LIMIT_REACHED", error: "AI usage limit reached. Try again later." }, 429, origin);
+  }
+  const reservation = Number(reservationId);
+  if (!Number.isSafeInteger(reservation) || reservation <= 0) {
+    console.error("AI quota reservation returned an invalid identifier");
+    return json({ code: "AI_USAGE_SERVICE_UNAVAILABLE", error: "Usage limit service temporarily unavailable. No AI draft was generated." }, 503, origin);
+  }
 
   const prompt = [
     "Create one accurate, non-deceptive social media draft.",
@@ -108,6 +118,7 @@ Deno.serve(async (req: Request) => {
     `Offer or verified facts: ${offer || "Not provided"}`,
   ].join("\n");
 
+  let generationSucceeded = false;
   try {
     const response = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
@@ -117,17 +128,37 @@ Deno.serve(async (req: Request) => {
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
+      const providerError = result && typeof result.error === "object" && result.error !== null
+        ? result.error as Record<string, unknown>
+        : {};
+      const providerCode = typeof providerError.code === "string" ? providerError.code : "";
+      const providerType = typeof providerError.type === "string" ? providerError.type : "";
       console.error("OpenAI request failed", { status: response.status, requestId: response.headers.get("x-request-id") });
-      return json({ error: "AI provider request failed" }, 502, origin);
+      if (response.status === 429 && (providerCode === "credit_balance_exhausted" || providerType === "insufficient_quota" || providerCode === "insufficient_quota")) {
+        return json({ code: "OPENAI_QUOTA_EXCEEDED", error: "OpenAI API credit or usage quota is exhausted. No draft was generated and this attempt's app usage reservation will be released." }, 503, origin);
+      }
+      if (response.status === 429) {
+        return json({ code: "OPENAI_RATE_LIMITED", error: "OpenAI is temporarily rate-limiting requests. No draft was generated; wait before trying again." }, 429, origin);
+      }
+      return json({ code: "OPENAI_REQUEST_FAILED", error: "The AI provider request failed. No draft was generated." }, 502, origin);
     }
     const output = Array.isArray(result.output) ? result.output : [];
     const text = output.flatMap((item: Record<string, unknown>) => item.type === "message" && Array.isArray(item.content) ? item.content : [])
       .filter((item: Record<string, unknown>) => item.type === "output_text" && typeof item.text === "string")
       .map((item: Record<string, unknown>) => item.text as string).join("\n").trim();
-    if (!text) return json({ error: "AI provider returned no text" }, 502, origin);
+    if (!text) return json({ code: "OPENAI_EMPTY_RESPONSE", error: "The AI provider returned no draft text. No draft was saved." }, 502, origin);
+    generationSucceeded = true;
     return json({ text, provider: "openai", published: false }, 200, origin);
   } catch (error) {
     console.error("AI request unavailable", error instanceof Error ? error.name : "unknown");
-    return json({ error: "AI service temporarily unavailable" }, 503, origin);
+    return json({ code: "AI_SERVICE_UNAVAILABLE", error: "AI service temporarily unavailable. No draft was generated." }, 503, origin);
+  } finally {
+    if (!generationSucceeded) {
+      const { error: releaseError } = await admin.rpc("release_ai_content_generation_reservation", {
+        target_actor: authData.user.id,
+        target_reservation_id: reservation,
+      });
+      if (releaseError) console.error("AI usage reservation release failed", { code: releaseError.code });
+    }
   }
 });

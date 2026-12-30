@@ -52,3 +52,125 @@ test('AI Content Studio saves and restores unfinished form drafts per workspace'
   assert.ok(source.includes('bkbusicare-ai-form-v1:'));
   assert.ok(source.includes('sessionStorage.removeItem(draftKey)'));
 });
+
+
+test('Content Planner cannot manually mark drafts as scheduled, published, or failed', async () => {
+  const source = await readFile(new URL('../src/auth-portal.js', import.meta.url), 'utf8');
+  const start = source.indexOf('  function contentRows() {');
+  const end = source.indexOf('\n  function portalView()', start);
+  assert.ok(start >= 0 && end > start);
+  const rows = source.slice(start, end);
+  assert.match(rows, /\['Draft','Needs approval','Approved'\]/);
+  assert.doesNotMatch(rows, /editableStatuses\.map\([^)]*['"]Published['"]/);
+  assert.match(rows, /Execution status is read-only until a verified publishing integration is enabled/);
+});
+
+test('Content Planner edit preserves existing values when any prompt is cancelled and validates updates', async () => {
+  const source = await readFile(new URL('../src/auth-portal.js', import.meta.url), 'utf8');
+  const start = source.indexOf("root.querySelectorAll('[data-action=\"edit-content\"]')");
+  const end = source.indexOf('\n    });', start) + 8;
+  assert.ok(start >= 0 && end > start);
+  const edit = source.slice(start, end);
+  assert.match(edit, /if \(platform === null\) return/);
+  assert.match(edit, /if \(body === null\) return/);
+  assert.match(edit, /\['Facebook','Instagram','TikTok','LinkedIn','YouTube'\]/);
+  assert.match(edit, /body\.length > 10000/);
+});
+
+
+test('AI endpoint reports exhausted provider quota without exposing upstream details', async () => {
+  const source = await readFile(new URL('../supabase/functions/ai-content/index.ts', import.meta.url), 'utf8');
+  assert.match(source, /providerCode === "credit_balance_exhausted"/);
+  assert.match(source, /providerType === "insufficient_quota"/);
+  assert.match(source, /OpenAI API credit or usage quota is exhausted/);
+  assert.match(source, /temporarily rate-limiting requests/);
+  assert.doesNotMatch(source, /return json\(\{ error: providerError\.message/);
+});
+
+
+test('Content Planner inserts each post independently and confirms the saved row before refreshing', async () => {
+  const source = await readFile(new URL('../src/auth-portal.js', import.meta.url), 'utf8');
+  const start = source.indexOf("const cf = root.querySelector('#content-form');");
+  const end = source.indexOf("\n    root.querySelectorAll('[data-lead-status]')", start);
+  assert.ok(start >= 0 && end > start);
+  const handler = source.slice(start, end);
+  assert.match(handler, /if \(cf\.dataset\.saving === 'true'\) return/);
+  assert.match(handler, /\.insert\(payload\)\.select\('id,title,platform,body,scheduled_at,status,created_at,updated_at'\)\.single\(\)/);
+  assert.match(handler, /contentItems = \[inserted\.data, \.\.\.contentItems\.filter/);
+  assert.match(handler, /Post saved\. Previous posts have been kept\./);
+  assert.match(handler, /Your form data has been kept/);
+  assert.doesNotMatch(handler, /contentItems\s*=\s*\[inserted\.data\]/);
+});
+
+
+test('Content Planner copies a saved post body without modifying saved records', async () => {
+  const source = await readFile(new URL('../src/auth-portal.js', import.meta.url), 'utf8');
+  const rowsStart = source.indexOf('  function contentRows() {');
+  const rowsEnd = source.indexOf('\n  function portalView()', rowsStart);
+  assert.ok(rowsStart >= 0 && rowsEnd > rowsStart);
+  const rows = source.slice(rowsStart, rowsEnd);
+  assert.match(rows, /button\('Copy','copy-content'/);
+  const start = source.indexOf("root.querySelectorAll('[data-action=\"copy-content\"]')");
+  const end = source.indexOf("root.querySelectorAll('[data-action=\"edit-content\"]')", start);
+  assert.ok(start >= 0 && end > start);
+  const handler = source.slice(start, end);
+  assert.match(handler, /navigator\.clipboard\?\.writeText/);
+  assert.match(handler, /document\.execCommand\('copy'\)/);
+  assert.match(handler, /Saved posts remain unchanged/);
+  assert.doesNotMatch(handler, /supabase\.from\('content_items'\)\.(update|delete)/);
+});
+
+
+test('AI Content Studio confirms saved drafts, prevents duplicate saves, and preserves failed drafts', async () => {
+  const source = await readFile(new URL('../src/auth-portal.js', import.meta.url), 'utf8');
+  const start = source.indexOf("const saveAi = root.querySelector('[data-action=\"save-ai-draft\"]');");
+  const end = source.indexOf("\n    const inviteForm", start);
+  assert.ok(start >= 0 && end > start);
+  const handler = source.slice(start, end);
+  assert.match(handler, /saveAi\.dataset\.saving === 'true'/);
+  assert.match(handler, /saveAi\.dataset\.saving = 'true'/);
+  assert.match(handler, /\.insert\(payload\)\s*\.select\('id,title,platform,body,scheduled_at,status,created_at,updated_at'\)\.single\(\)/);
+  assert.match(handler, /if \(!inserted\.data\?\.id\)/);
+  assert.match(handler, /contentItems = \[inserted\.data, \.\.\.contentItems\.filter/);
+  assert.match(handler, /draft has been kept/i);
+  assert.match(handler, /Could not save the AI draft/);
+  assert.match(handler, /saveAi\.disabled = false/);
+  assert.match(handler, /page = 'Content Planner'/);
+});
+
+
+test('Content Planner preserves unfinished title, platform, schedule, and body while navigating', async () => {
+  const source = await readFile(new URL('../src/auth-portal.js', import.meta.url), 'utf8');
+  assert.match(source, /bkbusicare-content-form-v1:/);
+  assert.match(source, /function persistContentFormDraft\(form\)/);
+  assert.match(source, /function restoreContentFormDraft\(form\)/);
+  assert.match(source, /currentContentForm\.addEventListener\('input'/);
+  assert.match(source, /currentContentForm\.addEventListener\('change'/);
+  assert.match(source, /persistContentFormDraft\(root\.querySelector\('#content-form'\)\)/);
+  assert.match(source, /clearContentFormDraft\(\)/);
+  assert.match(source, /Unfinished Content Planner draft restored/);
+});
+
+test('AI generation uses unique quota reservations and releases only the failed request reservation', async () => {
+  const endpoint = await readFile(new URL('../supabase/functions/ai-content/index.ts', import.meta.url), 'utf8');
+  const migration = await readFile(new URL('../supabase/migrations/20261130010000_refund_failed_ai_content_reservations.sql', import.meta.url), 'utf8');
+  assert.match(endpoint, /reserve_ai_content_generation_v2/);
+  assert.match(endpoint, /release_ai_content_generation_reservation/);
+  assert.match(endpoint, /if \(!generationSucceeded\)/);
+  assert.match(endpoint, /target_reservation_id: reservation/);
+  assert.match(migration, /RETURNS bigint/);
+  assert.match(migration, /RETURNING id INTO reservation_id/);
+  assert.match(migration, /WHERE id=target_reservation_id AND user_id=target_actor/);
+  assert.match(migration, /GRANT EXECUTE .* TO service_role/);
+  assert.doesNotMatch(migration, /GRANT EXECUTE .* TO authenticated/);
+});
+
+test('AI Content Studio preserves structured provider error codes and explains exhausted quota', async () => {
+  const portal = await readFile(new URL('../src/auth-portal.js', import.meta.url), 'utf8');
+  const endpoint = await readFile(new URL('../supabase/functions/ai-content/index.ts', import.meta.url), 'utf8');
+  assert.match(endpoint, /code: "OPENAI_QUOTA_EXCEEDED"/);
+  assert.match(endpoint, /code: "OPENAI_RATE_LIMITED"/);
+  assert.match(portal, /providerError\.code = result\.data\.code/);
+  assert.match(portal, /OPENAI_QUOTA_EXCEEDED/);
+  assert.match(portal, /failed attempt will not use your app AI allowance/);
+});

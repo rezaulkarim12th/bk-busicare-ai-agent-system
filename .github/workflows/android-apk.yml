@@ -11,6 +11,9 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'src/**'
+      - 'supabase/functions/**'
+      - 'supabase/migrations/**'
+      - 'tests/**'
       - 'public/**'
       - 'index.html'
       - 'vite.config.js'
@@ -53,6 +56,9 @@ jobs:
 
       - name: Install web dependencies
         run: npm ci --no-audit --no-fund
+
+      - name: Run automated regression tests
+        run: npm test
 
       - name: Install Capacitor Android tooling
         run: npm install --no-save --package-lock=false @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/assets@3
