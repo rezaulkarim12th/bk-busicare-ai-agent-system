@@ -12,38 +12,37 @@ Reviewed: 2026-12-30
 - [x] Automated UI/navigation regression suite previously passed 68/68 tests.
 
 ## Web
-- [x] GitHub Pages Run #685 completed successfully: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52702104155
+- [x] GitHub Pages deployment #696 succeeded: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52709549867
 - [x] Live web app published: https://rezaulkarim12th.github.io/bk-busicare-ai-agent-system/
-- [ ] Complete live browser authentication and cloud API acceptance tests.
+- [ ] Complete signed-in browser authentication and cloud API acceptance tests.
 
 ## Windows
-- [x] Run #69 completed successfully: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52702104113
-- [x] NSIS x64 installer packaged and uploaded.
-- [x] Automated install, launch and uninstall smoke test passed.
-- [x] Artifact SHA-256: d835a2456f52650fbff66206381edc72d080da36ce37cf1893c17aeee1e29437
+- [x] Windows installer workflow #70 succeeded: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52709549831
+- [x] Installer artifact uploaded.
+- [x] Workflow install/launch/uninstall smoke test passed.
 - [ ] Verify behavior on a separate clean Windows device if available.
 
 ## Android
-- [x] Signed release APK built and uploaded: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52672129873
-- [x] Keystore validation, signed build and APK signature verification passed.
-- [x] Artifact SHA-256: 9d7854bf64599b2096b8aff4035a5083bb1fb45db3a47754490bcc84d6afc3b4
-- [ ] Install/launch/login/navigation/crash smoke test on Android 16 emulator.
-- [ ] Physical Android device QA.
+- [x] Signed release workflow #24 succeeded and APK artifact uploaded: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52709533664
+- [x] Android 16 emulator smoke test #6 succeeded: https://github.com/rezaulkarim12th/bk-busicare-ai-agent-system/actions/runs/52707402007
+- [ ] Physical Android device QA: install, login, all-menu navigation, data persistence and crash checks.
 
 ## Backend and integrations
-- [ ] Revalidate TEST Supabase Auth, CORS and Edge Function configuration.
-- [ ] Execute two-user/two-workspace RLS and role-boundary acceptance tests.
-- [ ] Verify server-side AI provider setup using TEST secrets only.
+- [x] Latest audit observed ACTIVE_HEALTHY Supabase project, 14 public tables with RLS enabled, and 6 active Edge Functions with JWT verification enabled.
+- [ ] Signed-in two-user/two-workspace Auth, REST API, RLS and role-boundary acceptance tests.
+- [ ] Verify server-side AI provider setup and controlled end-to-end behavior.
 - [ ] Verify backup/restore, monitoring, privacy and recovery procedures.
-- [ ] Complete end-to-end tests for any approved external provider integration.
+- [ ] Complete end-to-end tests for each approved external provider integration.
+- [ ] Review the outstanding Leaked Password Protection warning; no setting was changed during the audit.
 
 ## Release decision
 - [x] Web deployment succeeded.
-- [x] Windows NSIS installer CI build and install/launch/uninstall test succeeded.
-- [x] Android signed APK CI build and signature verification succeeded.
-- [ ] Physical Android QA and live backend acceptance remain open.
+- [x] Windows installer CI build and install/launch/uninstall smoke test succeeded.
+- [x] Android signed APK build succeeded.
+- [x] Android 16 emulator smoke test succeeded.
+- [ ] Physical Android QA and signed-in backend acceptance remain open.
 - [ ] Do not claim all SaaS integrations or full production readiness until their acceptance gates pass.
 
 ## Current status
 
-The web application, Android signed APK and Windows installer are built and available. Windows Run #69 passed its packaging and install/launch/uninstall smoke test. GitHub Pages Run #685 succeeded. All 31 primary menus have registered routes and the 23 workspace modules have local record workflows. Live Supabase acceptance, physical-device QA and provider integrations remain separate outstanding checks.
+The current Android signed APK, Windows installer and web deployment have successful CI runs. The Android 16 emulator smoke test passed. All 31 primary menus have registered routes and 23 workspace modules have local record workflows. Physical-device QA, signed-in backend/API/RLS acceptance, provider integrations and operational recovery remain open.
