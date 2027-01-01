@@ -29,7 +29,11 @@ export function validateVideoRequest(input: unknown): ValidationResult {
   const model = input.model;
   const prompt = input.prompt;
   const mode = input.mode ?? "Text-to-Video";
-  const durationSeconds = input.duration_seconds ?? 10;
+  const rawDurationSeconds = input.duration_seconds ?? 10;
+  if (typeof rawDurationSeconds !== "number" || !Number.isInteger(rawDurationSeconds)) {
+    return { ok: false, code: "invalid_duration", error: "Video duration must be a whole number of seconds." };
+  }
+  const durationSeconds = rawDurationSeconds;
   const aspectRatio = input.aspect_ratio ?? "9:16";
   const resolution = input.resolution ?? "720p";
   const idempotencyKey = input.idempotency_key;
@@ -50,9 +54,6 @@ export function validateVideoRequest(input: unknown): ValidationResult {
   }
   if (mode !== "Text-to-Video") {
     return { ok: false, code: "mode_not_supported", error: "Live generation currently supports Text-to-Video only. Other workflows remain available in local planning mode." };
-  }
-  if (!Number.isInteger(durationSeconds)) {
-    return { ok: false, code: "invalid_duration", error: "Video duration must be a whole number of seconds." };
   }
   if (aspectRatio !== "16:9" && aspectRatio !== "9:16") {
     return { ok: false, code: "invalid_aspect_ratio", error: "Aspect ratio must be 16:9 or 9:16." };
