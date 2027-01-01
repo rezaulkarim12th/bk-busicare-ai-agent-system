@@ -37,9 +37,9 @@ jobs:
           deno check supabase/functions/create-workspace/index.ts
           deno check supabase/functions/manage-workspace-member/index.ts
           deno check supabase/functions/ai-content/index.ts
-          deno check supabase/functions/ai-assistant/index.ts
-          deno check supabase/functions/ai-customer-service/index.ts
-          deno check supabase/functions/ai-video-generate/index.ts
+          deno check --config supabase/functions/ai-assistant/deno.json supabase/functions/ai-assistant/index.ts
+          deno check --config supabase/functions/ai-customer-service/deno.json supabase/functions/ai-customer-service/index.ts
+          deno check --config supabase/functions/ai-video-generate/deno.json supabase/functions/ai-video-generate/index.ts
       - name: Run migration safety checks
         run: npm test
       - name: Check application JavaScript syntax
