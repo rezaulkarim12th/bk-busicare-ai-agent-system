@@ -278,6 +278,9 @@ if (hasUrl !== hasKey) {
   let leads = [];
   let contentItems = [];
   let aiDraft = null;
+  let supportConversations = [];
+  let supportMessages = [];
+  let supportConversationId = '';
   let page = 'Dashboard';
   let busy = false;
 
@@ -379,14 +382,25 @@ if (hasUrl !== hasKey) {
     if (!workspaces.some(x => x.id === activeId)) activeId = workspaces[0]?.id || '';
   }
   async function loadRecords() {
-    const [l,c] = await Promise.all([
+    const [l,c,h] = await Promise.all([
       supabase.from('leads').select('id,name,company,service,phone,email,status,value,follow_up,notes,created_at,updated_at').eq('workspace_id',activeId).order('created_at',{ascending:false}),
-      supabase.from('content_items').select('id,title,platform,body,scheduled_at,status,created_at,updated_at').eq('workspace_id',activeId).order('created_at',{ascending:false})
+      supabase.from('content_items').select('id,title,platform,body,scheduled_at,status,created_at,updated_at').eq('workspace_id',activeId).order('created_at',{ascending:false}),
+      supabase.from('ai_conversations').select('id,title,created_at,updated_at').eq('user_id',session.user.id).order('updated_at',{ascending:false}).limit(50)
     ]);
     if (l.error) throw l.error;
     if (c.error) throw c.error;
+    if (h.error) throw h.error;
     leads = l.data || [];
     contentItems = c.data || [];
+    supportConversations = h.data || [];
+    if (!supportConversations.some(x => x.id === supportConversationId)) supportConversationId = supportConversations[0]?.id || '';
+    if (supportConversationId) {
+      const messages = await supabase.from('ai_messages').select('id,role,content,created_at').eq('conversation_id',supportConversationId).eq('user_id',session.user.id).order('created_at',{ascending:true}).limit(100);
+      if (messages.error) throw messages.error;
+      supportMessages = messages.data || [];
+    } else {
+      supportMessages = [];
+    }
   }
   function leadRows() {
     return leads.map(l => '<tr><td data-label="Name"><b>' + safe(l.name) + '</b><br><small>' + safe(l.company) + ' · ' + safe(l.phone) + ' · ' + safe(l.email) + '</small></td><td data-label="Service">' + safe(l.service) + '</td><td data-label="Status">' + (activeRole==='viewer'?safe(l.status):'<select data-lead-status="' + safe(l.id) + '">' + ['New','Contacted','Proposal','Won','Lost'].map(s => '<option' + (l.status===s?' selected':'') + '>' + s + '</option>').join('') + '</select>') + '</td><td data-label="Value">BDT ' + Number(l.value || 0).toLocaleString('en-BD') + '</td><td data-label="Actions">' + (activeRole==='viewer'?'':button('Edit','edit-lead',' data-id="' + safe(l.id) + '"')) + ((activeRole==='owner'||activeRole==='admin')?button('Delete','delete-lead',' data-id="' + safe(l.id) + '"'):'') + '</td></tr>').join('') || '<tr><td colspan="5">No leads yet.</td></tr>';
@@ -398,7 +412,16 @@ if (hasUrl !== hasKey) {
     const w = workspaces.find(x => x.id === activeId);
     if (!w) return;
     activeRole = w.role;
-    const nav = ['Dashboard','Leads','Content Planner','AI Content Studio','Team'];
+    const nav = [
+      'Dashboard','Leads','Sales Pipeline','Content Planner','Store',
+      'Microsoft Business Suite','Reports','Settings','Customers (CRM)','AI Studio',
+      'Marketing Center','Products & Inventory','Orders Management','Payments & Finance',
+      'Shipping & Logistics','Automation Center','AI Agent Automation','AI Business Advisor',
+      'Team Management','Affiliate & Referral','Learning Center','Help & Support',
+      'Digital Marketing','Paid Ads','SEO & Organic Growth','Social Media Management',
+      'Website & Landing Pages','Freelancing','Business Automation','AI Customer Service',
+      'AI Video Studio','Conversation / Chat History'
+    ];
     let body = '';
     if (page === 'Dashboard') {
       body = '<h2>Workspace Overview</h2><div style="display:flex;gap:14px;flex-wrap:wrap"><div style="padding:18px;background:#edf5f0;border-radius:10px">Total Leads<br><strong style="font-size:28px">' + leads.length + '</strong></div><div style="padding:18px;background:#edf5f0;border-radius:10px">Open Pipeline<br><strong style="font-size:28px">BDT ' + leads.filter(x=>!['Won','Lost'].includes(x.status)).reduce((a,x)=>a+Number(x.value||0),0).toLocaleString('en-BD') + '</strong></div><div style="padding:18px;background:#edf5f0;border-radius:10px">Content Items<br><strong style="font-size:28px">' + contentItems.length + '</strong></div></div><p>Your data is isolated in Supabase Cloud by workspace-level Row Level Security (RLS).</p>';
@@ -408,8 +431,21 @@ if (hasUrl !== hasKey) {
       body = '<h2>Content Planner</h2>' + (activeRole==='viewer'?'<p>Read-only access</p>':'<form id="content-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">' + field('Title','title','text',true,'') + field('Platform','platform','text',true,'Facebook') + field('Schedule (ISO date/time)','scheduled_at','datetime-local',false,'') + '<label style="grid-column:1/-1">Content<textarea name="body" maxlength="10000" style="display:block;width:100%;padding:10px"></textarea></label><button style="grid-column:1/-1">Add Content</button></form>') + '<div style="overflow:auto;margin-top:16px"><table style="width:100%;border-collapse:collapse"><thead><tr><th>Title</th><th>Platform</th><th>Schedule</th><th>Status</th><th>Actions</th></tr></thead><tbody>' + contentRows() + '</tbody></table></div><p>Content plans are saved here; they are not automatically published to social media.</p>';
     } else if (page === 'AI Content Studio') {
       body = '<h2>AI Content Studio</h2><p>Only authenticated workspace members can create drafts. AI does not publish posts or send messages to anyone.</p>' + (activeRole==='viewer'?'<p>Read-only access</p>':'<form id="ai-content-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px"><label>Topic *<input name="topic" maxlength="500" required style="display:block;width:100%;padding:10px;margin-top:5px"></label><label>Platform<select name="platform" style="display:block;width:100%;padding:10px;margin-top:5px"><option>Facebook</option><option>Instagram</option><option>TikTok</option><option>LinkedIn</option><option>YouTube</option></select></label><label>Audience<input name="audience" maxlength="240" value="General audience" style="display:block;width:100%;padding:10px;margin-top:5px"></label><label>Objective<input name="objective" maxlength="240" value="Useful, accurate engagement" style="display:block;width:100%;padding:10px;margin-top:5px"></label><label style="grid-column:1/-1">Offer / verified facts<textarea name="offer" maxlength="300" style="display:block;width:100%;padding:10px;margin-top:5px"></textarea></label><button style="grid-column:1/-1">Generate AI draft</button></form>') + '<label style="display:block;margin-top:16px">Generated draft<textarea id="ai-draft-output" rows="12" readonly style="display:block;width:100%;padding:12px;margin-top:5px;box-sizing:border-box">' + safe(aiDraft?.text || '') + '</textarea></label>' + (activeRole==='viewer'?'':button('Save draft to Content Planner','save-ai-draft','' + (aiDraft?'':' disabled'))) + '<p>AI output is a draft. Verify the information and obtain human approval before publishing.</p>';
-    } else {
+    } else if (page === 'AI Customer Service') {
+      body = '<h2>AI Customer Service</h2><p>Authenticated workspace assistant. Replies are drafts for staff review; it does not send customer messages or change orders.</p>' +
+        '<section style="border:1px solid #e3e8ef;border-radius:14px;padding:14px;margin:12px 0;max-height:360px;overflow:auto">' +
+        (supportMessages.map(m => '<article style="padding:10px;margin:8px 0;border-radius:10px;background:' + (m.role==='assistant'?'#f1f5fa':'#eef6f1') + '"><b>' + (m.role==='assistant'?'AI Assistant':'You') + '</b><p style="white-space:pre-wrap;margin:6px 0">' + safe(m.content) + '</p></article>').join('') || '<p>No messages yet. Start a conversation below.</p>') +
+        '</section>' +
+        (activeRole==='viewer'?'<p>Read-only access. Ask a workspace editor to use the assistant.</p>':'<form id="support-chat-form"><label>Your message<textarea name="message" required maxlength="2000" rows="3" style="display:block;width:100%;box-sizing:border-box;padding:12px;margin:8px 0"></textarea></label><button type="submit">Ask AI Customer Service</button></form>') +
+        '<p>AI output may be inaccurate. Verify prices, order details and policies with an authorized staff member.</p>';
+    } else if (page === 'Conversation / Chat History') {
+      body = '<h2>Conversation / Chat History</h2><p>Your conversations are saved to your signed-in account and protected by database row-level security.</p>' +
+        '<button type="button" id="new-support-conversation">Start new conversation</button>' +
+        (supportConversations.map(c => '<article style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:12px;border-bottom:1px solid #e6eaf0"><div><b>' + safe(c.title) + '</b><small style="display:block">' + safe(new Date(c.updated_at).toLocaleString()) + '</small></div><button type="button" data-open-conversation="' + safe(c.id) + '">Open</button></article>').join('') || '<p>No saved conversations yet.</p>');
+    } else if (page === 'Team') {
       body = '<h2>Team</h2><p>Role: ' + safe(activeRole) + '</p>' + ((activeRole==='owner'||activeRole==='admin')?'<form id="invite-form" style="display:flex;gap:8px;flex-wrap:wrap;margin:12px 0"><input name="email" type="email" required placeholder="Member email" style="flex:1;min-width:200px;padding:10px"><select name="role" style="padding:10px"><option value="member">Member</option><option value="viewer">Viewer</option>' + (activeRole==='owner'?'<option value="admin">Admin</option>':'') + '</select><button>Send invitation</button></form>':'') + '<div id="members">Loading members…</div>';
+    } else {
+      body = '<h2>' + safe(page) + '</h2><p>This workspace section is available in navigation. Its live external provider connection or automation execution is not enabled yet.</p><div style="border:1px solid #e5eaf1;border-radius:12px;padding:16px;background:#f7f9fc"><b>Workspace module</b><p>Use this section to organize requirements and review steps. Connectors, publishing, payment actions, advertising spend and autonomous actions remain disabled until explicitly configured and tested.</p><p>Current workspace role: ' + safe(activeRole) + '</p></div>';
     }
     card('<header class="busicare-secure-header" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><div class="busicare-secure-brand"><img src="' + import.meta.env.BASE_URL + 'busicare-app-icon.svg" alt="BK-BusiCare One app icon"><div><b>Busi<span>Care</span> · Secure Workspace</b><p style="margin:5px 0">' + safe(session.user.email) + '</p></div></div><button type="button" id="logout">Sign out</button></header><section class="busicare-profile-hero"><img src="https://busicarecom.wordpress.com/wp-content/uploads/2026/11/bk-busicare-profile.jpg" alt="Workspace owner profile"><div><small>WELCOME BACK</small><h2>Md. Rezaul Karim</h2><p>AI Skills Mentor | Business Growth Consultant</p></div></section><hr><label>Workspace<select id="workspace-select" style="padding:10px;margin:8px">' + workspaces.map(x => '<option value="' + safe(x.id) + '"' + (x.id===activeId?' selected':'') + '>' + safe(x.name) + ' · ' + safe(x.role) + '</option>').join('') + '</select></label><nav style="display:flex;gap:6px;flex-wrap:wrap;margin:12px 0">' + nav.map(n => button(n,'page',' data-page="' + n + '"' + (n===page?' style="background:#dcefe4;padding:10px;border-radius:8px"':''))).join('') + '</nav><section class="busicare-course-promo"><div><small>FEATURED LEARNING</small><b>AI Powered Digital Marketing Mastery Course</b><span>Learn · Practice · Earn</span></div><div class="course-mark">↗</div></section><nav class="busicare-bottom-nav" aria-label="Quick navigation">' + [['Dashboard','⌂'],['Leads','◎'],['Content Planner','▤'],['AI Content Studio','✦'],['Team','♙']].map(([n,i]) => '<button type="button" data-page="' + n + '" class="' + (page===n?'active':'') + '"><span>' + i + '</span><small>' + (n==='Content Planner'?'Planner':n==='AI Content Studio'?'AI Studio':n) + '</small></button>').join('') + '</nav>' + body + '<p data-note></p>');
     root.querySelector('#logout').onclick = logout;
@@ -503,6 +539,63 @@ if (hasUrl !== hasKey) {
       note('AI draft saved to Content Planner.');
       await refresh();
     };
+    const supportForm = root.querySelector('#support-chat-form');
+    if (supportForm) supportForm.onsubmit = async e => {
+      e.preventDefault();
+      if (!['owner','admin','editor'].includes(activeRole)) return note('Workspace editor access is required.', true);
+      const submit = supportForm.querySelector('button[type="submit"]');
+      const message = String(new FormData(supportForm).get('message') || '').trim();
+      if (!message || message.length > 2000) return note('Message must contain 1–2000 characters.', true);
+      if (submit) { submit.disabled = true; submit.textContent = 'Thinking…'; }
+      try {
+        if (!supportConversationId) {
+          const created = await supabase.from('ai_conversations').insert({ user_id: session.user.id, title: message.slice(0,80) }).select('id,title,created_at,updated_at').single();
+          if (created.error) throw created.error;
+          supportConversationId = created.data.id;
+          supportConversations = [created.data, ...supportConversations];
+        }
+        const userRow = await supabase.from('ai_messages').insert({ conversation_id: supportConversationId, user_id: session.user.id, role: 'user', content: message }).select('id,role,content,created_at').single();
+        if (userRow.error) throw userRow.error;
+        const priorHistory = supportMessages.slice(-10).map(m => ({ role: m.role, content: m.content }));
+        supportMessages = [...supportMessages, userRow.data];
+        const response = await supabase.functions.invoke('ai-customer-service', {
+          body: { workspace_id: activeId, message, history: priorHistory }
+        });
+        if (response.error || response.data?.error) throw new Error(response.data?.error || response.error?.message || 'AI customer service is unavailable.');
+        const answer = typeof response.data?.reply === 'string' ? response.data.reply : typeof response.data?.text === 'string' ? response.data.text : '';
+        if (!answer.trim()) throw new Error('The AI provider returned an empty response.');
+        const assistantRow = await supabase.from('ai_messages').insert({ conversation_id: supportConversationId, user_id: session.user.id, role: 'assistant', content: answer.trim().slice(0,8000) }).select('id,role,content,created_at').single();
+        if (assistantRow.error) throw assistantRow.error;
+        supportMessages = [...supportMessages, assistantRow.data];
+        await supabase.from('ai_conversations').update({ updated_at: new Date().toISOString() }).eq('id', supportConversationId).eq('user_id', session.user.id);
+        supportConversations = supportConversations.map(c => c.id === supportConversationId ? { ...c, updated_at: new Date().toISOString() } : c);
+        supportForm.reset();
+        portalView();
+        bindDataActions();
+        note('AI reply saved to Conversation History. Review before using it with a customer.');
+      } catch (err) {
+        note(err.message || 'AI customer service is unavailable. Your saved messages remain in Conversation History.', true);
+        portalView();
+        bindDataActions();
+      } finally {
+        const currentSubmit = root.querySelector('#support-chat-form button[type="submit"]');
+        if (currentSubmit) { currentSubmit.disabled = false; currentSubmit.textContent = 'Ask AI Customer Service'; }
+      }
+    };
+    const newConversation = root.querySelector('#new-support-conversation');
+    if (newConversation) newConversation.onclick = () => {
+      supportConversationId = '';
+      supportMessages = [];
+      page = 'AI Customer Service';
+      portalView();
+      bindDataActions();
+    };
+    root.querySelectorAll('[data-open-conversation]').forEach(b => b.onclick = async () => {
+      supportConversationId = b.dataset.openConversation;
+      page = 'AI Customer Service';
+      await refresh();
+      bindDataActions();
+    });
     const inviteForm = root.querySelector('#invite-form');
     if (inviteForm) inviteForm.onsubmit = async e => {
       e.preventDefault();
