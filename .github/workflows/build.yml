@@ -34,6 +34,7 @@ jobs:
           deno-version: 2.9.8
       - name: Type-check Supabase Edge Functions
         run: |
+          deno check supabase/functions/create-workspace/index.ts
           deno check supabase/functions/manage-workspace-member/index.ts
           deno check supabase/functions/ai-content/index.ts
       - name: Run migration safety checks
