@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { validateVideoRequest, type VideoRequest } from "./validation.ts";
 
 const VIDEO_BUCKET = "video-outputs-private";
@@ -334,7 +334,7 @@ async function copyGoogleOutputToPrivateStorage(
   gcsUri: string,
   outputBucket: string,
   outputPath: string,
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any, "public", "public", any, any>,
   accessToken: string,
 ): Promise<string> {
   const prefix = "gs://" + outputBucket + "/";
@@ -372,7 +372,7 @@ async function copyGoogleOutputToPrivateStorage(
 }
 
 async function makeSignedOutputUrl(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient<any, "public", "public", any, any>,
   path: string,
 ): Promise<string> {
   const { data, error } = await admin.storage.from(VIDEO_BUCKET).createSignedUrl(path, 600);
